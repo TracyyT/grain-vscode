@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   color, createRose, FrameLoop, gaussian, layoutScene, MaskField, mulberry32, readability,
   rotationYawPitch, rosePoint, sampleSurface, STRIDE, themePalette, transform, THETA_MAX,
+  Sprinkles, SPRINKLE_DEFAULTS, sprinkleBounds,
+  BLOOM_DEFAULTS, BloomCycle, bloomBounds, bloomHeadPoint, bloomLevel, petalOpenness,
   type ParametricSurface, type Scheduler,
 } from '../src/index';
 
@@ -264,5 +266,202 @@ describe('MaskField', () => {
     m.resize(100, 100);
     m.setRects([{ x: 0, y: 0, w: 100, h: 100 }], true);
     expect(m.data[Math.floor(m.data.length / 2)]).toBe(255);
+  });
+});
+
+describe('Sprinkles', () => {
+  const cloud = createRose({ particles: 20000, seed: 3 });
+  const run = (seconds: number, opts = {}) => {
+    const s = new Sprinkles(cloud, { ...SPRINKLE_DEFAULTS, enabled: true, ...opts }, 9);
+    for (let t = 0; t < seconds; t += 0.05) s.step(0.05, t * 0.2);
+    return s;
+  };
+
+  it('is deterministic and reaches a steady population', () => {
+    const a = run(10), b = run(10);
+    expect(a.count).toBe(b.count);
+    expect(Array.from(a.data.subarray(0, a.count * STRIDE))).toEqual(Array.from(b.data.subarray(0, b.count * STRIDE)));
+    // ~45/s for ~6 s, minus those faded at the bounds
+    expect(a.count).toBeGreaterThan(120);
+    expect(a.count).toBeLessThan(400);
+    expect(run(10, { amount: 2 }).count).toBeGreaterThan(a.count * 1.6);
+  });
+
+  it('stays inside the drawing bounds, with weights that fade within [0, 2]', () => {
+    const s = run(12);
+    const b = sprinkleBounds(cloud.bounds);
+    for (let i = 0; i < s.count; i++) {
+      const o = i * STRIDE;
+      expect(Math.hypot(s.data[o], s.data[o + 2])).toBeLessThanOrEqual(b.radius);
+      expect(s.data[o + 1]).toBeGreaterThanOrEqual(b.yMin);
+      expect(s.data[o + 8]).toBeGreaterThan(0);
+      expect(s.data[o + 8]).toBeLessThanOrEqual(2);
+    }
+    // some glint brighter than the rest
+    let bright = 0;
+    for (let i = 0; i < s.count; i++) if (s.data[i * STRIDE + 8] > 1.1) bright++;
+    expect(bright).toBeGreaterThan(0);
+    expect(bright / s.count).toBeLessThan(0.35);
+  });
+
+  it('falls: sprinkles end up below where they were born', () => {
+    const s = run(12);
+    let below = 0;
+    for (let i = 0; i < s.count; i++) if (s.data[i * STRIDE + 1] < cloud.bounds.yMax - 0.4) below++;
+    expect(below / s.count).toBeGreaterThan(0.8);
+  });
+
+  it('some sprinkles flick upward before falling, and stay below the top of the drawing area', () => {
+    const sp = new Sprinkles(cloud, { ...SPRINKLE_DEFAULTS, enabled: true, amount: 4 }, 9);
+    sp.step(0.25, 0);                                   // one batch …
+    const born = Array.from({ length: sp.count }, (_, i) => sp.data[i * STRIDE + 1]);
+    sp.setOptions({ ...SPRINKLE_DEFAULTS, enabled: true, amount: 0 });
+    for (let t = 0; t < 0.8; t += 0.05) sp.step(0.05, 0);   // … followed for 0.8 s, nothing new spawns
+    const top = sprinkleBounds(cloud.bounds).yMax;
+    let rose = 0;
+    for (let i = 0; i < born.length; i++) {
+      const y = sp.data[i * STRIDE + 1];
+      expect(y).toBeLessThanOrEqual(top);
+      if (y > born[i] + 0.05) rose++;
+    }
+    expect(born.length).toBeGreaterThan(20);
+    expect(rose / born.length).toBeGreaterThan(0.15);
+    expect(rose / born.length).toBeLessThan(0.5);
+  });
+
+  it('turns off completely', () => {
+    const s = run(5);
+    s.setOptions({ ...SPRINKLE_DEFAULTS, enabled: false });
+    s.step(0.05, 0);
+    expect(s.count).toBe(0);
+  });
+});
+
+describe('rose details', () => {
+  it('veins and tones off reproduce the classic rose exactly', () => {
+    const a = createRose({ particles: 8000, seed: 2 });
+    const b = createRose({ particles: 8000, seed: 2, veins: 0, variation: 0 });
+    expect(b.data).toEqual(a.data);
+    expect(createRose({ particles: 8000, seed: 2, veins: 0.5, variation: 0.6 }).data).not.toEqual(a.data);
+  });
+});
+
+describe('blooming', () => {
+  const cloud = createRose({ particles: 20000, seed: 3 });
+  const s = cloud.surface!, t0 = cloud.theta0!;
+  const opts = { ...BLOOM_DEFAULTS, enabled: true };
+
+  it('records surface coordinates for every head particle and none elsewhere', () => {
+    let head = 0;
+    for (let i = 0; i < cloud.count; i++) {
+      const isHead = s[i * 3] >= 0;
+      expect(isHead).toBe(cloud.data[i * STRIDE + 7] === 0);
+      if (isHead) head++;
+    }
+    expect(head).toBeGreaterThan(cloud.count * 0.7);
+  });
+
+  it('at full bloom the deformed surface is exactly the generated rose', () => {
+    const p = [0, 0, 0];
+    let worst = 0;
+    for (let i = 0; i < cloud.count; i += 13) {
+      if (s[i * 3] < 0) continue;
+      bloomHeadPoint(s[i * 3], s[i * 3 + 1], 1, t0, p);
+      const o = i * STRIDE, j = s[i * 3 + 2];
+      // stored position = surface point + normal · grain offset
+      for (let k = 0; k < 3; k++) worst = Math.max(worst, Math.abs(p[k] + cloud.data[o + 3 + k] * j - cloud.data[o + k]));
+    }
+    expect(worst).toBeLessThan(1e-5);
+  });
+
+  it('opens outer petals first', () => {
+    for (const level of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+      expect(petalOpenness(level, t0, t0)).toBeGreaterThanOrEqual(petalOpenness(level, THETA_MAX, t0));
+    }
+    expect(petalOpenness(0.6, t0, t0)).toBe(1);                 // outermost petal already open …
+    expect(petalOpenness(0.6, THETA_MAX, t0)).toBeLessThan(0.3); // … while the centre is still unfolding
+    expect(petalOpenness(0, t0, t0)).toBe(0);
+    expect(petalOpenness(1, THETA_MAX, t0)).toBe(1);
+  });
+
+  it('moves particles continuously: small steps in bloom are small steps in space', () => {
+    const p = [0, 0, 0], q = [0, 0, 0];
+    let worst = 0;
+    for (let level = 0; level < 1; level += 0.01) {
+      for (let i = 0; i < cloud.count; i += 97) {
+        if (s[i * 3] < 0) continue;
+        bloomHeadPoint(s[i * 3], s[i * 3 + 1], level, t0, p);
+        bloomHeadPoint(s[i * 3], s[i * 3 + 1], level + 0.01, t0, q);
+        worst = Math.max(worst, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+      }
+    }
+    expect(worst).toBeLessThan(0.06);   // the head is ~2 units across
+  });
+
+  it('closes into a compact bud inside the layout bounds', () => {
+    const p = [0, 0, 0];
+    const all = bloomBounds(cloud);
+    let r = 0;
+    for (let i = 0; i < cloud.count; i++) {
+      if (s[i * 3] < 0) continue;
+      bloomHeadPoint(s[i * 3], s[i * 3 + 1], 0, t0, p);
+      r = Math.max(r, Math.hypot(p[0], p[2]));
+      expect(p[1]).toBeLessThanOrEqual(all.yMax + 0.02);
+    }
+    expect(r).toBeLessThan(cloud.bounds.radius * 0.45);
+  });
+
+  it('cycles bud → open → hold → bud with eased, seamless turns', () => {
+    expect(bloomLevel(0, opts)).toBeCloseTo(opts.min, 6);
+    expect(bloomLevel(26 / 60, opts)).toBeCloseTo(opts.max, 6);
+    expect(bloomLevel(30 / 60, opts)).toBe(opts.max);          // resting in full bloom
+    expect(bloomLevel(0.9999, opts)).toBeCloseTo(opts.min, 4);  // wraps back to the bud
+    let worst = 0, prev = bloomLevel(0, opts);
+    for (let ph = 0.0005; ph <= 1; ph += 0.0005) { const l = bloomLevel(ph, opts); worst = Math.max(worst, Math.abs(l - prev)); prev = l; }
+    expect(worst).toBeLessThan(0.002);
+    // swapped or out-of-range limits are tolerated
+    expect(bloomLevel(0, { ...opts, min: 0.9, max: 0.2 })).toBeCloseTo(0.2, 6);
+  });
+
+  it('is fully static when off, and keeps its place when the duration changes', () => {
+    const c = new BloomCycle({ ...BLOOM_DEFAULTS, enabled: false });
+    c.step(10);
+    expect(c.level).toBe(1);
+    const on = new BloomCycle(opts);
+    for (let i = 0; i < 100; i++) on.step(0.1);
+    const phase = on.phase;
+    on.options = { ...opts, cycleSeconds: 120 };
+    expect(on.phase).toBe(phase);
+    expect(phase).toBeCloseTo(10 / 60, 6);
+  });
+
+  it('sprinkles fall less while the flower is closed', () => {
+    const run = (bloom: number) => {
+      const sp = new Sprinkles(cloud, { ...SPRINKLE_DEFAULTS, enabled: true }, 9);
+      for (let t = 0; t < 10; t += 0.05) sp.step(0.05, t * 0.2, bloom);
+      return sp.count;
+    };
+    expect(run(0)).toBeLessThan(run(1) * 0.6);
+  });
+
+  it('larger leaves keep the rest of the rose and the same leaf grain density', () => {
+    const a = createRose({ particles: 20000, seed: 3, leafSize: 1 });
+    expect(a.data).toEqual(cloud.data);
+    const b = createRose({ particles: 20000, seed: 3, leafSize: 1.2 });
+    // foliage = stem + sepals + leaves; only the leaves grow (1.2² more area, same density)
+    const foliage = (c: typeof a) => { let n = 0; for (let i = 0; i < c.count; i++) if (c.data[i * STRIDE + 7] === 1) n++; return n; };
+    expect(foliage(b) / foliage(a)).toBeGreaterThan(1.15);
+  });
+
+  it('a curved stem with thorns keeps the particle count, and both are off for the classic rose', () => {
+    const plain = createRose({ particles: 20000, seed: 3, stemCurve: 0, thorns: 0 });
+    expect(plain.data).toEqual(cloud.data);
+    const curved = createRose({ particles: 20000, seed: 3, stemCurve: 1, thorns: 3 });
+    expect(curved.count).toBe(20000);
+    const foliage = (c: typeof plain) => { let n = 0; for (let i = 0; i < c.count; i++) if (c.data[i * STRIDE + 7] === 1) n++; return n; };
+    expect(foliage(curved)).toBeGreaterThan(foliage(plain));   // the thorns' grain
+    let maxX = 0;
+    for (let i = 0; i < curved.count; i++) if (curved.data[i * STRIDE + 1] < -1.2) maxX = Math.max(maxX, Math.abs(curved.data[i * STRIDE]));
+    expect(maxX).toBeGreaterThan(0.15);                          // the stem bends visibly
   });
 });

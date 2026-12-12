@@ -9,7 +9,10 @@ function presetState(name: PresetName) {
   const o = PRESETS[name].options;
   return {
     particles: o.shape.particles, seed: o.shape.seed, bloom: o.shape.bloom, edges: o.shape.edges, grain: o.shape.grain,
-    stem: o.shape.stem as boolean, leaves: o.shape.leaves as boolean,
+    veins: o.shape.veins, variation: o.shape.variation,
+    stem: o.shape.stem as boolean, leaves: o.shape.leaves as boolean, leafSize: o.shape.leafSize as number, leafLift: o.shape.leafLift as number, leafStalk: o.shape.leafStalk as number, stemCurve: o.shape.stemCurve as number, thorns: o.shape.thorns as number,
+    autoBloom: o.bloom.enabled as boolean, bloomCycle: o.bloom.cycleSeconds as number, bloomMin: o.bloom.min as number, bloomMax: o.bloom.max as number, bloomHold: o.bloom.holdSeconds as number,
+    sprinkles: o.sprinkles.enabled as boolean, sprinkleAmount: o.sprinkles.amount, sprinkleLife: o.sprinkles.lifetime, sprinkleFall: o.sprinkles.fallSpeed, sprinkleSize: o.sprinkles.size,
     turn: o.motion.secondsPerTurn, dir: o.motion.direction as number, fps: o.fps,
     elevation: Math.round((o.camera.elevation * 180) / Math.PI), distance: o.camera.distance,
     x: o.placement.x, y: o.placement.y, size: o.placement.size,
@@ -20,6 +23,7 @@ function presetState(name: PresetName) {
 }
 
 const DEFAULT_STATE = {
+  preset: DEFAULT_PRESET as string,
   theme: 'dark-modern',
   code: true,
   play: true,
@@ -28,7 +32,7 @@ const DEFAULT_STATE = {
 type State = typeof DEFAULT_STATE;
 type Key = keyof State;
 
-function readUrl(): State & { yaw?: number } {
+function readUrl(): State & { yaw?: number; phase?: number } {
   const s: Record<string, unknown> = { ...DEFAULT_STATE };
   const q = new URLSearchParams(location.search);
   for (const [k, v] of Object.entries(DEFAULT_STATE)) {
@@ -36,8 +40,8 @@ function readUrl(): State & { yaw?: number } {
     if (raw === null) continue;
     s[k] = typeof v === 'boolean' ? raw === '1' : typeof v === 'number' ? Number(raw) : raw;
   }
-  const yaw = q.get('yaw');
-  return { ...(s as State), ...(yaw !== null ? { yaw: Number(yaw) } : {}) };
+  const yaw = q.get('yaw'), phase = q.get('phase');
+  return { ...(s as State), ...(yaw !== null ? { yaw: Number(yaw) } : {}), ...(phase !== null ? { phase: Number(phase) } : {}) };
 }
 
 function writeUrl(s: State): void {
@@ -55,7 +59,9 @@ function toOptions(s: State): DeepPartial<GrainOptions> {
   const theme = THEMES[s.theme] ?? THEMES['dark-modern'];
   return {
     theme: { background: theme.background },
-    shape: { particles: s.particles, seed: s.seed, bloom: s.bloom, edges: s.edges, grain: s.grain, stem: s.stem, leaves: s.leaves },
+    shape: { particles: s.particles, seed: s.seed, bloom: s.bloom, edges: s.edges, grain: s.grain, veins: s.veins, variation: s.variation, stem: s.stem, leaves: s.leaves, leafSize: s.leafSize, leafLift: s.leafLift, leafStalk: s.leafStalk, stemCurve: s.stemCurve, thorns: s.thorns },
+    bloom: { enabled: s.autoBloom, cycleSeconds: s.bloomCycle, min: s.bloomMin, max: s.bloomMax, holdSeconds: s.bloomHold },
+    sprinkles: { enabled: s.sprinkles, amount: s.sprinkleAmount, lifetime: s.sprinkleLife, fallSpeed: s.sprinkleFall, size: s.sprinkleSize },
     motion: { secondsPerTurn: s.turn, direction: s.dir < 0 ? -1 : 1 },
     fps: s.fps,
     camera: { elevation: (s.elevation * Math.PI) / 180, distance: s.distance },
@@ -114,6 +120,7 @@ function textRects(): Rect[] {
 renderCode();
 const view = new GrainView(stage, toOptions(state));
 if (initial.yaw !== undefined) view.setYaw(initial.yaw);
+if (initial.phase !== undefined) view.setBloomPhase(initial.phase);
 view.pause(!state.play);
 view.setTextRects(textRects(), true);
 new ResizeObserver(() => view.setTextRects(textRects())).observe(stage);
@@ -126,6 +133,7 @@ function apply(changed: Key): void {
     view.setTextRects(textRects());
   }
   if (changed === 'play') view.pause(!state.play);
+  if (changed === 'preset' && state.preset in PRESETS) { Object.assign(state, presetState(state.preset as PresetName)); writeUrl(state); }
   view.setOptions(toOptions(state));
   sync();
 }
@@ -140,17 +148,39 @@ type Control =
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const SECTIONS: [string, Control[], boolean][] = [
   ['Theme', [
+    { key: 'preset', label: 'Preset', kind: 'select', options: Object.entries(PRESETS).map(([k, p]) => [k, p.label]) },
     { key: 'theme', label: 'Editor theme', kind: 'select', options: Object.entries(THEMES).map(([k, t]) => [k, t.name]) },
     { key: 'code', label: 'Show code', kind: 'check' },
   ], true],
   ['Flower', [
     { key: 'particles', label: 'Particles', kind: 'range', min: 10000, max: 200000, step: 5000, fmt: (v) => `${v / 1000}k` },
-    { key: 'bloom', label: 'Bloom', kind: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
+    { key: 'bloom', label: 'Bloom', kind: 'range', min: 0, max: 1, step: 0.01, fmt: pct, disabledBy: 'autoBloom' },
     { key: 'edges', label: 'Petal edges', kind: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
     { key: 'grain', label: 'Grain depth', kind: 'range', min: 0, max: 0.012, step: 0.0005, fmt: (v) => v.toFixed(4) },
     { key: 'seed', label: 'Seed', kind: 'range', min: 1, max: 999, step: 1 },
     { key: 'stem', label: 'Stem & sepals', kind: 'check' },
+    { key: 'stemCurve', label: 'Stem curve', kind: 'range', min: 0, max: 1.5, step: 0.05, fmt: pct, enabledBy: 'stem' },
+    { key: 'thorns', label: 'Thorns', kind: 'range', min: 0, max: 5, step: 1, enabledBy: 'stem' },
     { key: 'leaves', label: 'Leaves', kind: 'check' },
+    { key: 'leafSize', label: 'Leaf size', kind: 'range', min: 0.6, max: 1.6, step: 0.05, fmt: pct, enabledBy: 'leaves' },
+    { key: 'leafLift', label: 'Leaf height', kind: 'range', min: -0.2, max: 0.25, step: 0.01, fmt: (v) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`, enabledBy: 'leaves' },
+    { key: 'leafStalk', label: 'Leaf stalk', kind: 'range', min: 0.5, max: 1.3, step: 0.05, fmt: pct, enabledBy: 'leaves' },
+    { key: 'veins', label: 'Petal veins', kind: 'range', min: 0, max: 1, step: 0.05, fmt: pct },
+    { key: 'variation', label: 'Petal tones', kind: 'range', min: 0, max: 1, step: 0.05, fmt: pct },
+  ], true],
+  ['Blooming', [
+    { key: 'autoBloom', label: 'Auto-bloom', kind: 'check' },
+    { key: 'bloomCycle', label: 'Cycle', kind: 'range', min: 15, max: 240, step: 5, fmt: (v) => `${v}s`, enabledBy: 'autoBloom' },
+    { key: 'bloomMin', label: 'Minimum bloom', kind: 'range', min: 0, max: 1, step: 0.01, fmt: pct, enabledBy: 'autoBloom' },
+    { key: 'bloomMax', label: 'Maximum bloom', kind: 'range', min: 0, max: 1, step: 0.01, fmt: pct, enabledBy: 'autoBloom' },
+    { key: 'bloomHold', label: 'Full-bloom hold', kind: 'range', min: 0, max: 60, step: 1, fmt: (v) => `${v}s`, enabledBy: 'autoBloom' },
+  ], true],
+  ['Sprinkles', [
+    { key: 'sprinkles', label: 'Falling sprinkles', kind: 'check' },
+    { key: 'sprinkleSize', label: 'Size', kind: 'range', min: 1, max: 6, step: 0.25, fmt: (v) => `${v.toFixed(2)}×`, enabledBy: 'sprinkles' },
+    { key: 'sprinkleAmount', label: 'Amount', kind: 'range', min: 0.1, max: 3, step: 0.1, fmt: pct, enabledBy: 'sprinkles' },
+    { key: 'sprinkleLife', label: 'Fade time', kind: 'range', min: 1.5, max: 10, step: 0.5, fmt: (v) => `${v}s`, enabledBy: 'sprinkles' },
+    { key: 'sprinkleFall', label: 'Fall speed', kind: 'range', min: 0.05, max: 0.6, step: 0.01, fmt: (v) => v.toFixed(2), enabledBy: 'sprinkles' },
   ], true],
   ['Motion', [
     { key: 'play', label: 'Animate', kind: 'check' },
@@ -272,6 +302,7 @@ function line(k: string, v: string, cls = ''): HTMLDivElement {
 function refreshInfo(): void {
   const s = view.stats;
   stats.replaceChildren(
+    line('Bloom', state.autoBloom ? pct(view.bloomLevel) : 'static'),
     line('Frame rate', s.paused.length ? `paused (${s.paused.join(', ')})` : `${s.fps.toFixed(1)} fps`),
     line('JS per frame', `${s.frameMs.toFixed(2)} ms`),
     line('Particles', s.particles.toLocaleString()),

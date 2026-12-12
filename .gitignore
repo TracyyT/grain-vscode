@@ -3,3 +3,6 @@ spike/phase0/results/
 *.vsix
 .DS_Store
 dist/
+packages/vscode/LICENSE
+packages/vscode/ACKNOWLEDGMENTS.md
+packages/vscode/e2e/results/

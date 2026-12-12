@@ -28,6 +28,16 @@ export interface FrameParams {
   maskStrength: number;
   /** Stage size, for mapping the region into the mask. */
   stage: { w: number; h: number };
+  /**
+   * Falling sprinkles (see setSprinkles), drawn with `rotation` = camera pitch only, since
+   * their positions already include the flower's turn. `sizeScale` multiplies pointSize.
+   */
+  sprinkles?: { rotation: Mat3; sizeScale: number };
+  /**
+   * Blooming: the rose head is re-shaped on the GPU for this bloom level (0 = bud … 1 = the
+   * generated rose). Omit to draw the generated shape as is.
+   */
+  bloom?: number;
 }
 
 export interface MaskImage { data: Uint8Array; cols: number; rows: number; version: number }
@@ -44,6 +54,11 @@ export class ParticleRenderer {
   private resolve!: Program;
   private vao!: WebGLVertexArrayObject;
   private vbo!: WebGLBuffer;
+  private surfaceVbo!: WebGLBuffer;
+  private hasSurface = false;
+  private sprinkleVao!: WebGLVertexArrayObject;
+  private sprinkleVbo!: WebGLBuffer;
+  private sprinkleCount = 0;
   private quad!: WebGLVertexArrayObject;
   private accum!: WebGLTexture;
   private fbo!: WebGLFramebuffer;
@@ -75,18 +90,39 @@ export class ParticleRenderer {
     this.floatTargets = !!gl.getExtension('EXT_color_buffer_float');
     this.particles = this.program(PARTICLE_VS, PARTICLE_FS);
     this.resolve = this.program(QUAD_VS, RESOLVE_FS);
+    const layout = (vao: WebGLVertexArrayObject, vbo: WebGLBuffer) => {
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      const attr = (name: string, size: number, offset: number) => {
+        const loc = gl.getAttribLocation(this.particles.program, name);
+        if (loc < 0) return;
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, STRIDE * 4, offset * 4);
+      };
+      attr('aPos', 3, 0); attr('aNrm', 3, 3); attr('aTone', 1, 6); attr('aMaterial', 1, 7); attr('aOcclusion', 1, 8);
+      gl.bindVertexArray(null);
+    };
     this.vao = gl.createVertexArray()!;
     this.vbo = gl.createBuffer()!;
-    gl.bindVertexArray(this.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
-    const attr = (name: string, size: number, offset: number) => {
-      const loc = gl.getAttribLocation(this.particles.program, name);
-      if (loc < 0) return;
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, STRIDE * 4, offset * 4);
-    };
-    attr('aPos', 3, 0); attr('aNrm', 3, 3); attr('aTone', 1, 6); attr('aMaterial', 1, 7); attr('aOcclusion', 1, 8);
-    gl.bindVertexArray(null);
+    layout(this.vao, this.vbo);
+    // surface coordinates live in their own buffer; only the flower's VAO reads them
+    this.surfaceVbo = gl.createBuffer()!;
+    const surf = gl.getAttribLocation(this.particles.program, 'aSurf');
+    if (surf >= 0) {
+      gl.bindVertexArray(this.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.surfaceVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, 12, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(surf);
+      gl.vertexAttribPointer(surf, 3, gl.FLOAT, false, 12, 0);
+      gl.bindVertexArray(null);
+      // VAOs without the attribute (sprinkles) read this constant: "not on the head surface"
+      gl.vertexAttrib3f(surf, -1, 0, 0);
+    }
+    this.hasSurface = false;
+    this.sprinkleVao = gl.createVertexArray()!;
+    this.sprinkleVbo = gl.createBuffer()!;
+    layout(this.sprinkleVao, this.sprinkleVbo);
+    this.sprinkleCount = 0;
     this.quad = gl.createVertexArray()!;
     this.accum = gl.createTexture()!;
     this.fbo = gl.createFramebuffer()!;
@@ -135,6 +171,19 @@ export class ParticleRenderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
     gl.bufferData(gl.ARRAY_BUFFER, cloud.data.subarray(0, cloud.count * STRIDE), gl.STATIC_DRAW);
     this.count = cloud.count;
+    // uploaded once; blooming then only changes uniforms
+    this.hasSurface = !!cloud.surface && cloud.theta0 !== undefined;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.surfaceVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, this.hasSurface ? cloud.surface!.subarray(0, cloud.count * 3) : new Float32Array(cloud.count * 3).fill(-1), gl.STATIC_DRAW);
+  }
+
+  /** Uploads this frame's sprinkles (point-cloud layout, `count` particles). */
+  setSprinkles(data: Float32Array, count: number): void {
+    const gl = this.gl;
+    this.sprinkleCount = count;
+    if (!count) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.sprinkleVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * STRIDE), gl.STREAM_DRAW);
   }
 
   setMask(mask: MaskImage): void {
@@ -198,8 +247,19 @@ export class ParticleRenderer {
     gl.uniform3fv(u.uLeafBase, toLinear(f.colors.leafBase));
     gl.uniform3fv(u.uLeafTip, toLinear(f.colors.leafTip));
     gl.uniform1f(u.uWeightScale, weightScale);
+    const deform = f.bloom !== undefined && this.hasSurface;
+    gl.uniform1f(u.uDeform, deform ? 1 : 0);
+    gl.uniform1f(u.uBloom, deform ? Math.min(1, Math.max(0, f.bloom!)) : 1);
+    gl.uniform1f(u.uTheta0, this.cloud?.theta0 ?? 0);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.POINTS, 0, this.count);
+    if (f.sprinkles && this.sprinkleCount) {
+      gl.uniformMatrix3fv(u.uRot, false, f.sprinkles.rotation);
+      gl.uniform1f(u.uPointPx, f.pointSize * f.sprinkles.sizeScale * f.dpr);
+      gl.uniform1f(u.uDeform, 0);
+      gl.bindVertexArray(this.sprinkleVao);
+      gl.drawArrays(gl.POINTS, 0, this.sprinkleCount);
+    }
     gl.bindVertexArray(null);
 
     const r = this.resolve.uniforms;

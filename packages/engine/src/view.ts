@@ -7,6 +7,9 @@ import { MaskField } from './render/mask';
 import { ParticleRenderer, type Rect } from './render/renderer';
 import { layoutScene, type Camera, type Placement } from './scene';
 import { createRose, ROSE_DEFAULTS, type RoseOptions } from './shapes/rose';
+import { Sprinkles, SPRINKLE_DEFAULTS, sprinkleBounds, type SprinkleOptions } from './effects/sprinkles';
+import { BloomCycle, BLOOM_DEFAULTS, bloomBounds, type BloomOptions } from './animation/bloom';
+import type { Bounds } from './geometry/pointcloud';
 
 export interface GrainOptions {
   shape: RoseOptions;
@@ -31,6 +34,10 @@ export interface GrainOptions {
     colors?: Partial<Record<'petalBase' | 'petalRim' | 'leafBase' | 'leafTip', string>>;
   };
   fps: number;
+  /** Glints that slip off the petal rims and fade as they fall. */
+  sprinkles: SprinkleOptions;
+  /** Continuous blooming: bud → open → rest → bud, while the flower keeps turning. */
+  bloom: BloomOptions;
   /** Fade particles behind text. */
   mask: { enabled: boolean; strength: number };
   /** The host's background color (read from the theme; never modified). */
@@ -45,6 +52,8 @@ export const DEFAULTS: GrainOptions = {
   motion: { secondsPerTurn: 30, direction: 1 },
   appearance: { pointSize: 0.55, opacity: 'auto', exposure: 3, hue: 'auto', saturation: 1 },
   fps: 20,
+  sprinkles: SPRINKLE_DEFAULTS,
+  bloom: BLOOM_DEFAULTS,
   mask: { enabled: false, strength: 0.7 },
   theme: { background: '#1f1f1f' },
   autoPause: { hidden: true, blur: false, reducedMotion: true },
@@ -73,7 +82,8 @@ export interface GrainStats {
   paused: string[];
 }
 
-const LIGHT: [number, number, number] = (() => { const l = [-0.45, 0.72, 0.52]; const n = Math.hypot(...l); return l.map((v) => v / n) as [number, number, number]; })();
+/** Key light direction (model space): upper left, toward the viewer. */
+export const DEFAULT_LIGHT: [number, number, number] = (() => { const l = [-0.45, 0.72, 0.52]; const n = Math.hypot(...l); return l.map((v) => v / n) as [number, number, number]; })();
 
 /**
  * A rotating particle flower drawn into a transparent canvas inside `host`.
@@ -88,6 +98,10 @@ export class GrainView {
   private palette!: Palette;
   private loop: FrameLoop;
   private mask = new MaskField();
+  private sprinkles!: Sprinkles;
+  private bloom!: BloomCycle;
+  private openBounds: Bounds | null = null;
+  private readonly pitchOnly = new Float32Array(9);
   private yaw = 0;
   private stage = { w: 1, h: 1 };
   private frameTimes: number[] = [];
@@ -103,6 +117,7 @@ export class GrainView {
     Object.assign(this.canvas.style, { position: 'absolute', left: '0', top: '0', width: '0', height: '0', pointerEvents: 'none' });
     host.insertBefore(this.canvas, host.firstChild);
     this.renderer = new ParticleRenderer(this.canvas);
+    this.bloom = new BloomCycle(this.options.bloom);
     this.loop = new FrameLoop((dt) => this.frame(dt), this.options.fps, scheduler);
     this.regenerate();
     this.updatePalette();
@@ -129,6 +144,8 @@ export class GrainView {
     const prev = this.options;
     this.options = merge(this.options, patch);
     if (JSON.stringify(prev.shape) !== JSON.stringify(this.options.shape)) this.regenerate();
+    this.sprinkles.setOptions(this.options.sprinkles);
+    this.bloom.options = this.options.bloom;
     if (JSON.stringify(prev.theme) !== JSON.stringify(this.options.theme) || JSON.stringify(prev.appearance) !== JSON.stringify(this.options.appearance)) this.updatePalette();
     this.loop.fps = this.options.fps;
     this.measure();
@@ -143,6 +160,12 @@ export class GrainView {
 
   /** Rotation angle in radians (for stills and tests). */
   setYaw(yaw: number): void { this.yaw = yaw; this.draw(); }
+
+  /** Position in the bloom cycle, 0..1 (0 = bud; for stills and tests). */
+  setBloomPhase(phase: number): void { this.bloom.phase = ((phase % 1) + 1) % 1; this.draw(); }
+
+  /** Current bloom level: 0 = bud … 1 = fully open (1 when blooming is off). */
+  get bloomLevel(): number { return this.bloom.level; }
 
   pause(on = true): void { this.loop.setPaused('manual', on); }
 
@@ -170,17 +193,12 @@ export class GrainView {
     this.cloud = createRose(this.options.shape);
     this.generateMs = performance.now() - t0;
     this.renderer.setCloud(this.cloud);
+    this.openBounds = null;
+    this.sprinkles = new Sprinkles(this.cloud, this.options.sprinkles, this.options.shape.seed + 4);
   }
 
   private updatePalette(): void {
-    const a = this.options.appearance;
-    const bg = parseColor(this.options.theme.background) ?? [0.12, 0.12, 0.12, 1];
-    const p = themePalette(bg, { hue: a.hue, saturation: a.saturation });
-    for (const [k, css] of Object.entries(a.colors ?? {})) {
-      const c = css ? parseColor(css) : null;
-      if (c) (p as unknown as Record<string, RGB>)[k] = [c[0], c[1], c[2]];
-    }
-    this.palette = p;
+    this.palette = resolvePalette(this.options.theme.background, this.options.appearance);
   }
 
   private measure(): void {
@@ -189,13 +207,18 @@ export class GrainView {
   }
 
   private layout() {
-    return layoutScene(this.stage, this.cloud.bounds, this.options.placement, this.options.camera);
+    // when blooming, the layout covers every stage of the cycle, so the flower never moves or clips
+    const flower = this.options.bloom.enabled ? (this.openBounds ??= bloomBounds(this.cloud)) : this.cloud.bounds;
+    const b = this.options.sprinkles.enabled ? sprinkleBounds(flower) : flower;
+    return layoutScene(this.stage, b, this.options.placement, this.options.camera);
   }
 
   private frame(dt: number): void {
     const m = this.options.motion;
     this.yaw = (this.yaw + (dt * 2 * Math.PI * m.direction) / Math.max(1, m.secondsPerTurn)) % (2 * Math.PI);
     if (this.options.mask.enabled) this.mask.step(dt);
+    this.bloom.step(dt);
+    this.sprinkles.step(dt, this.yaw, this.bloom.active ? this.bloom.level : undefined);
     this.draw();
     const now = performance.now();
     this.frameTimes.push(now);
@@ -218,6 +241,8 @@ export class GrainView {
     const maskOn = o.mask.enabled && o.mask.strength > 0;
     if (maskOn) this.renderer.setMask(this.mask);
     rotationYawPitch(this.yaw, o.camera.elevation, this.rotation);
+    rotationYawPitch(0, o.camera.elevation, this.pitchOnly);
+    this.renderer.setSprinkles(this.sprinkles.data, o.sprinkles.enabled ? this.sprinkles.count : 0);
     this.renderer.draw({
       rotation: this.rotation,
       distance: o.camera.distance,
@@ -227,12 +252,14 @@ export class GrainView {
       dpr,
       pointSize: o.appearance.pointSize,
       depthRange: 2 * Math.max(0.5, this.cloud.bounds.radius),
-      light: LIGHT,
+      light: DEFAULT_LIGHT,
       colors: this.palette,
       opacity: o.appearance.opacity === 'auto' ? this.palette.opacity : o.appearance.opacity,
       exposure: o.appearance.exposure * densityCompensation(this.cloud.count, unitPx),
       maskStrength: maskOn ? o.mask.strength : 0,
       stage: this.stage,
+      sprinkles: { rotation: this.pitchOnly, sizeScale: o.sprinkles.size },
+      bloom: this.bloom.active ? this.bloom.level : undefined,
     });
     const ms = performance.now() - t0;
     this.frameMs = this.frameMs ? this.frameMs * 0.9 + ms * 0.1 : ms;
@@ -245,7 +272,18 @@ export class GrainView {
  * the grain's apparent density, and so the flower's look, the same at any size.
  */
 const REFERENCE_DENSITY = 4.8;
-function densityCompensation(particles: number, unitPx: number): number {
+export function densityCompensation(particles: number, unitPx: number): number {
   const density = particles / Math.max(1, unitPx * unitPx);
   return Math.min(3, Math.max(0.35, REFERENCE_DENSITY / density));
+}
+
+/** Theme-derived palette for a background color, with the user's hue, saturation and explicit color overrides applied. */
+export function resolvePalette(background: string, appearance: Pick<GrainOptions['appearance'], 'hue' | 'saturation' | 'colors'>): Palette {
+  const bg = parseColor(background) ?? [0.12, 0.12, 0.12, 1];
+  const p = themePalette(bg, { hue: appearance.hue, saturation: appearance.saturation });
+  for (const [k, css] of Object.entries(appearance.colors ?? {})) {
+    const c = css ? parseColor(css) : null;
+    if (c) (p as unknown as Record<string, RGB>)[k] = [c[0], c[1], c[2]];
+  }
+  return p;
 }

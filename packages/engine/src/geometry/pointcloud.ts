@@ -23,22 +23,36 @@ export interface PointCloud {
   data: Float32Array;
   count: number;
   bounds: Bounds;
+  /**
+   * Optional surface coordinates, 3 floats per particle: (u, v, offset along the normal).
+   * u < 0 marks a particle that is not on a deformable surface. Lets the GPU re-evaluate
+   * a surface each frame (e.g. a blooming rose) while every particle keeps its place on it.
+   */
+  surface?: Float32Array;
+  /** Start of the rose head's θ range (its outermost petal), when `surface` is set. */
+  theta0?: number;
 }
 
 export class PointCloudBuilder {
   readonly data: Float32Array;
+  readonly surface: Float32Array;
   count = 0;
+  theta0?: number;
 
   constructor(readonly capacity: number) {
     this.data = new Float32Array(capacity * STRIDE);
+    this.surface = new Float32Array(capacity * 3);
   }
 
   get full(): boolean {
     return this.count >= this.capacity;
   }
 
-  push(x: number, y: number, z: number, nx: number, ny: number, nz: number, tone: number, material: Material, occlusion: number): void {
+  /** Adds a particle; `su, sv, sj` are its surface coordinates (su < 0: not on a deformable surface). */
+  push(x: number, y: number, z: number, nx: number, ny: number, nz: number, tone: number, material: Material, occlusion: number, su = -1, sv = 0, sj = 0): void {
     if (this.count >= this.capacity) return;
+    const i = this.count;
+    this.surface[i * 3] = su; this.surface[i * 3 + 1] = sv; this.surface[i * 3 + 2] = sj;
     const o = this.count++ * STRIDE;
     const d = this.data;
     d[o] = x; d[o + 1] = y; d[o + 2] = z;
@@ -56,6 +70,9 @@ export class PointCloudBuilder {
       yMax = Math.max(yMax, data[o + 1]);
     }
     if (!this.count) { yMin = 0; yMax = 0; }
-    return { data, count: this.count, bounds: { radius, yMin, yMax } };
+    const surface = this.count === this.capacity ? this.surface : this.surface.slice(0, this.count * 3);
+    const cloud: PointCloud = { data, count: this.count, bounds: { radius, yMin, yMax } };
+    if (this.theta0 !== undefined) { cloud.surface = surface; cloud.theta0 = this.theta0; }
+    return cloud;
   }
 }

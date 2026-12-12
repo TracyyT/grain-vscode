@@ -3,12 +3,16 @@
   "private": true,
   "description": "Procedural 3D particle art for the background of your code editor.",
   "license": "MIT",
-  "workspaces": ["packages/*", "playground"],
+  "workspaces": [
+    "packages/*",
+    "playground"
+  ],
   "scripts": {
     "dev": "npm run dev -w playground",
     "build": "npm run build -w playground",
     "test": "vitest run",
-    "typecheck": "tsc -p packages/engine --noEmit && tsc -p playground --noEmit"
+    "typecheck": "tsc -p packages/engine --noEmit && tsc -p playground --noEmit && tsc -p packages/vscode --noEmit",
+    "build:vscode": "npm run build -w grain"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
