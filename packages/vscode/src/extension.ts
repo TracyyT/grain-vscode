@@ -1,10 +1,12 @@
 // Grain extension: consent, install, remove, status, and passing Grain's settings to the
-// workbench script. It reads only Grain's own settings and never writes to settings.json.
+// workbench script. It reads only Grain's own settings; the only writes to settings.json are
+// the changes the user makes in the Grain settings panel.
 import * as vscode from 'vscode';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { recordInstall, forgetInstall } from './installs';
 import * as patcher from './patcher';
+import { openPanel } from './panel/panel';
 import { buildConfig, SETTINGS, type ToggleState, type UserSettings } from './config';
 
 const PAUSED = 'grain.pausedByCommand';
@@ -125,7 +127,11 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('grain.status', status),
     vscode.commands.registerCommand('grain.togglePause', () => toggle(PAUSED, 'Grain paused', 'Grain resumed')),
     vscode.commands.registerCommand('grain.toggleVisible', () => toggle(HIDDEN, 'Grain hidden', 'Grain shown')),
-    vscode.commands.registerCommand('grain.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', '@ext:grain-dev.grain')),
+    vscode.commands.registerCommand('grain.openSettings', () => openPanel({
+      extensionUri: context.extensionUri,
+      userSettings,
+      installed: () => safeStatus()?.status === 'applied',
+    })),
     vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('grain')) push(); }),
   );
 

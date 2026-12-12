@@ -25,7 +25,7 @@ import {
 } from '@grain/engine';
 import { isInjectConfig, type InjectConfig } from '../config';
 
-interface Host { guard: HTMLElement; canvas: HTMLCanvasElement; renderer: ParticleRenderer }
+interface Host { guard: HTMLElement; canvas: HTMLCanvasElement; renderer: ParticleRenderer; ro: ResizeObserver }
 interface GrainDebug {
   version: string;
   readonly stats: Readonly<Record<string, unknown>>;
@@ -160,7 +160,10 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
       const renderer = new ParticleRenderer(canvas);
       if (cloud) renderer.setCloud(cloud);
       guard.insertBefore(canvas, guard.firstChild);   // above .monaco-editor's background, below the text layer
-      hosts.set(ed, { guard, canvas, renderer });
+      // the flower is laid out over the code editors, so resizing one (e.g. dragging the split) re-lays it out
+      const ro = new ResizeObserver(() => render());
+      ro.observe(guard);
+      hosts.set(ed, { guard, canvas, renderer, ro });
       changed = true;
     }
     stats.hosts = hosts.size;
@@ -168,6 +171,7 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
   }
 
   function release(h: Host): void {
+    h.ro.disconnect();
     h.renderer.dispose();
     h.canvas.remove();
   }
@@ -185,18 +189,34 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
 
   // ------------------------------------------------------------------ drawing
 
-  /** Width of the minimap and vertical scrollbar of the editor at the right edge of the editor area. */
-  function rightInset(pr: DOMRect): number {
+  /**
+   * The area the flower is laid out over: the code editors' combined box, in editor-part
+   * coordinates. Other tabs beside the code (a settings panel, a preview, an image) are left
+   * out, so the flower never sits hidden behind them.
+   */
+  function codeArea(pr: DOMRect): { x: number; y: number; w: number; h: number; right: number } | null {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const h of hosts.values()) {
+      const g = h.guard.getBoundingClientRect();
+      if (g.width === 0 || g.height === 0) continue;
+      x0 = Math.min(x0, g.left); y0 = Math.min(y0, g.top); x1 = Math.max(x1, g.right); y1 = Math.max(y1, g.bottom);
+    }
+    if (x1 <= x0 || y1 <= y0) return null;
+    return { x: x0 - pr.left, y: y0 - pr.top, w: x1 - x0, h: y1 - y0, right: x1 };
+  }
+
+  /** Width of the minimap and vertical scrollbar of the editor at the right edge of the code area. */
+  function rightInset(right: number, width: number): number {
     let inset = 0;
     for (const h of hosts.values()) {
       const g = h.guard.getBoundingClientRect();
-      if (g.width === 0 || Math.abs(g.right - pr.right) > 2) continue;
+      if (g.width === 0 || Math.abs(g.right - right) > 2) continue;
       for (const sel of [':scope > .minimap', ':scope > .editor-scrollable > .scrollbar.vertical']) {
         const r = h.guard.querySelector(sel)?.getBoundingClientRect();
         if (r && r.width > 0 && r.height > 0) inset = Math.max(inset, g.right - r.left);
       }
     }
-    return Math.min(inset, pr.width / 2);
+    return Math.min(inset, width / 2);
   }
 
   function frame(dt: number): void {
@@ -218,16 +238,21 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
     const t0 = performance.now();
     const o = config.options;
     const pr = part.getBoundingClientRect();
-    // The flower is laid out once over the editor area, minus the minimap and scrollbar on the
-    // right (VS Code paints those opaquely over the editor); each editor shows its own slice.
-    const stage = { w: Math.max(1, pr.width - rightInset(pr)), h: Math.max(1, pr.height) };
+    // The flower is laid out once over the code editors' area, minus the minimap and scrollbar on
+    // the right (VS Code paints those opaquely over the editor); each editor shows its own slice.
+    const area = codeArea(pr) ?? { x: 0, y: 0, w: pr.width, h: pr.height, right: pr.right };
+    const stage = { w: Math.max(1, area.w - rightInset(area.right, area.w)), h: Math.max(1, area.h) };
     const sprinkling = o.sprinkles.enabled && !!sprinkles;
     // blooming: one layout for the whole cycle, so the flower never shifts or clips
     const flower = bloom.active ? (openBounds ??= bloomBounds(cloud)) : cloud.bounds;
     const bounds = sprinkling ? sprinkleBounds(flower) : flower;
     const level = bloom.active ? bloom.level : undefined;
     stats.bloom = Math.round(bloom.level * 1000) / 1000;
-    const { pivot, unitPx, box } = layoutScene(stage, bounds, o.placement, o.camera);
+    const laid = layoutScene(stage, bounds, o.placement, o.camera);
+    const unitPx = laid.unitPx;
+    // from code-area to editor-part coordinates
+    const pivot: [number, number] = [laid.pivot[0] + area.x, laid.pivot[1] + area.y];
+    const box = { ...laid.box, x: laid.box.x + area.x, y: laid.box.y + area.y };
     rotationYawPitch(yaw, o.camera.elevation, rotation);
     rotationYawPitch(0, o.camera.elevation, pitchOnly);
     const opacity = o.appearance.opacity === 'auto' ? palette.opacity : o.appearance.opacity;
