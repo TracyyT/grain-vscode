@@ -1,0 +1,251 @@
+import { FrameLoop, browserScheduler, type Scheduler } from './animation/loop';
+import type { PointCloud } from './geometry/pointcloud';
+import { parseColor, type RGB } from './math/color';
+import { rotationYawPitch } from './math/mat3';
+import { themePalette, type Palette } from './palette/palette';
+import { MaskField } from './render/mask';
+import { ParticleRenderer, type Rect } from './render/renderer';
+import { layoutScene, type Camera, type Placement } from './scene';
+import { createRose, ROSE_DEFAULTS, type RoseOptions } from './shapes/rose';
+
+export interface GrainOptions {
+  shape: RoseOptions;
+  placement: Placement;
+  camera: Camera;
+  motion: {
+    /** Seconds for one full turn. */
+    secondsPerTurn: number;
+    /** 1 = counter-clockwise seen from above, −1 = clockwise. */
+    direction: 1 | -1;
+  };
+  appearance: {
+    /** Particle size in CSS px (fractions of a device pixel are rendered as reduced coverage). */
+    pointSize: number;
+    /** 'auto' uses the palette's suggestion for the theme. */
+    opacity: number | 'auto';
+    /** How quickly overlapping grain builds to full opacity, at a reference grain density (compensated for size). */
+    exposure: number;
+    hue: number | 'auto';
+    saturation: number;
+    /** Optional explicit colors (CSS), overriding the theme-derived palette. */
+    colors?: Partial<Record<'petalBase' | 'petalRim' | 'leafBase' | 'leafTip', string>>;
+  };
+  fps: number;
+  /** Fade particles behind text. */
+  mask: { enabled: boolean; strength: number };
+  /** The host's background color (read from the theme; never modified). */
+  theme: { background: string };
+  autoPause: { hidden: boolean; blur: boolean; reducedMotion: boolean };
+}
+
+export const DEFAULTS: GrainOptions = {
+  shape: ROSE_DEFAULTS,
+  placement: { x: 0.8, y: 0.6, size: 0.36 },
+  camera: { elevation: 0.36, distance: 4.2 },
+  motion: { secondsPerTurn: 30, direction: 1 },
+  appearance: { pointSize: 0.55, opacity: 'auto', exposure: 3, hue: 'auto', saturation: 1 },
+  fps: 20,
+  mask: { enabled: false, strength: 0.7 },
+  theme: { background: '#1f1f1f' },
+  autoPause: { hidden: true, blur: false, reducedMotion: true },
+};
+
+export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
+
+function merge<T>(base: T, patch: DeepPartial<T> | undefined): T {
+  if (!patch) return base;
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(patch)) {
+    const b = out[k];
+    out[k] = v && typeof v === 'object' && !Array.isArray(v) && b && typeof b === 'object' ? merge(b, v as never) : v;
+  }
+  return out as T;
+}
+
+export interface GrainStats {
+  fps: number;
+  /** Average JavaScript time per frame, ms. */
+  frameMs: number;
+  particles: number;
+  /** Time to generate the point cloud, ms. */
+  generateMs: number;
+  box: Rect;
+  paused: string[];
+}
+
+const LIGHT: [number, number, number] = (() => { const l = [-0.45, 0.72, 0.52]; const n = Math.hypot(...l); return l.map((v) => v / n) as [number, number, number]; })();
+
+/**
+ * A rotating particle flower drawn into a transparent canvas inside `host`.
+ * The canvas covers only the flower's screen box and ignores the pointer.
+ * The host's own appearance is never changed.
+ */
+export class GrainView {
+  options: GrainOptions;
+  readonly canvas: HTMLCanvasElement;
+  private renderer: ParticleRenderer;
+  private cloud!: PointCloud;
+  private palette!: Palette;
+  private loop: FrameLoop;
+  private mask = new MaskField();
+  private yaw = 0;
+  private stage = { w: 1, h: 1 };
+  private frameTimes: number[] = [];
+  private frameMs = 0;
+  private generateMs = 0;
+  private cleanups: (() => void)[] = [];
+  private disposed = false;
+
+  constructor(readonly host: HTMLElement, options?: DeepPartial<GrainOptions>, scheduler: Scheduler = browserScheduler) {
+    this.options = merge(DEFAULTS, options);
+    this.canvas = document.createElement('canvas');
+    this.canvas.setAttribute('aria-hidden', 'true');
+    Object.assign(this.canvas.style, { position: 'absolute', left: '0', top: '0', width: '0', height: '0', pointerEvents: 'none' });
+    host.insertBefore(this.canvas, host.firstChild);
+    this.renderer = new ParticleRenderer(this.canvas);
+    this.loop = new FrameLoop((dt) => this.frame(dt), this.options.fps, scheduler);
+    this.regenerate();
+    this.updatePalette();
+    this.measure();
+
+    const ro = new ResizeObserver(() => { this.measure(); this.draw(); });
+    ro.observe(host);
+    this.cleanups.push(() => ro.disconnect());
+    const listen = (t: EventTarget, type: string, fn: () => void) => { t.addEventListener(type, fn); this.cleanups.push(() => t.removeEventListener(type, fn)); };
+    const vis = () => this.loop.setPaused('hidden', this.options.autoPause.hidden && document.visibilityState === 'hidden');
+    const focus = () => this.loop.setPaused('blur', this.options.autoPause.blur && !document.hasFocus());
+    const mq = matchMedia('(prefers-reduced-motion: reduce)');
+    const motion = () => { this.loop.setPaused('reduced-motion', this.options.autoPause.reducedMotion && mq.matches); this.draw(); };
+    listen(document, 'visibilitychange', vis);
+    listen(window, 'blur', focus);
+    listen(window, 'focus', focus);
+    listen(mq, 'change', motion);
+    vis(); focus(); motion();
+    this.loop.start();
+    this.draw();
+  }
+
+  setOptions(patch: DeepPartial<GrainOptions>): void {
+    const prev = this.options;
+    this.options = merge(this.options, patch);
+    if (JSON.stringify(prev.shape) !== JSON.stringify(this.options.shape)) this.regenerate();
+    if (JSON.stringify(prev.theme) !== JSON.stringify(this.options.theme) || JSON.stringify(prev.appearance) !== JSON.stringify(this.options.appearance)) this.updatePalette();
+    this.loop.fps = this.options.fps;
+    this.measure();
+    this.draw();
+  }
+
+  /** Text rectangles in host CSS px (used when masking is enabled). */
+  setTextRects(rects: readonly Rect[], immediate = false): void {
+    this.mask.setRects(rects, immediate);
+    if (immediate) this.draw();
+  }
+
+  /** Rotation angle in radians (for stills and tests). */
+  setYaw(yaw: number): void { this.yaw = yaw; this.draw(); }
+
+  pause(on = true): void { this.loop.setPaused('manual', on); }
+
+  get stats(): GrainStats {
+    const t = this.frameTimes;
+    const fps = t.length > 1 ? ((t.length - 1) * 1000) / (t[t.length - 1] - t[0]) : 0;
+    return { fps, frameMs: this.frameMs, particles: this.cloud.count, generateMs: this.generateMs, box: this.layout().box, paused: this.loop.pauseReasons };
+  }
+
+  get colors(): Palette { return this.palette; }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.loop.stop();
+    for (const fn of this.cleanups.splice(0)) fn();
+    this.renderer.dispose();
+    this.canvas.remove();
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private regenerate(): void {
+    const t0 = performance.now();
+    this.cloud = createRose(this.options.shape);
+    this.generateMs = performance.now() - t0;
+    this.renderer.setCloud(this.cloud);
+  }
+
+  private updatePalette(): void {
+    const a = this.options.appearance;
+    const bg = parseColor(this.options.theme.background) ?? [0.12, 0.12, 0.12, 1];
+    const p = themePalette(bg, { hue: a.hue, saturation: a.saturation });
+    for (const [k, css] of Object.entries(a.colors ?? {})) {
+      const c = css ? parseColor(css) : null;
+      if (c) (p as unknown as Record<string, RGB>)[k] = [c[0], c[1], c[2]];
+    }
+    this.palette = p;
+  }
+
+  private measure(): void {
+    this.stage = { w: Math.max(1, this.host.clientWidth), h: Math.max(1, this.host.clientHeight) };
+    this.mask.resize(this.stage.w, this.stage.h);
+  }
+
+  private layout() {
+    return layoutScene(this.stage, this.cloud.bounds, this.options.placement, this.options.camera);
+  }
+
+  private frame(dt: number): void {
+    const m = this.options.motion;
+    this.yaw = (this.yaw + (dt * 2 * Math.PI * m.direction) / Math.max(1, m.secondsPerTurn)) % (2 * Math.PI);
+    if (this.options.mask.enabled) this.mask.step(dt);
+    this.draw();
+    const now = performance.now();
+    this.frameTimes.push(now);
+    while (this.frameTimes.length > 2 && now - this.frameTimes[0] > 2000) this.frameTimes.shift();
+  }
+
+  private readonly rotation = new Float32Array(9);
+
+  /** Draws the current state once. */
+  draw(): void {
+    if (this.disposed) return;
+    const t0 = performance.now();
+    const { box, pivot, unitPx } = this.layout();
+    const st = this.canvas.style;
+    st.left = `${box.x}px`; st.top = `${box.y}px`; st.width = `${box.w}px`; st.height = `${box.h}px`;
+    if (box.w === 0 || box.h === 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, 4096 / box.w, 4096 / box.h);
+    this.renderer.resize(box.w * dpr, box.h * dpr);
+    const o = this.options;
+    const maskOn = o.mask.enabled && o.mask.strength > 0;
+    if (maskOn) this.renderer.setMask(this.mask);
+    rotationYawPitch(this.yaw, o.camera.elevation, this.rotation);
+    this.renderer.draw({
+      rotation: this.rotation,
+      distance: o.camera.distance,
+      unitPx,
+      pivot,
+      region: box,
+      dpr,
+      pointSize: o.appearance.pointSize,
+      depthRange: 2 * Math.max(0.5, this.cloud.bounds.radius),
+      light: LIGHT,
+      colors: this.palette,
+      opacity: o.appearance.opacity === 'auto' ? this.palette.opacity : o.appearance.opacity,
+      exposure: o.appearance.exposure * densityCompensation(this.cloud.count, unitPx),
+      maskStrength: maskOn ? o.mask.strength : 0,
+      stage: this.stage,
+    });
+    const ms = performance.now() - t0;
+    this.frameMs = this.frameMs ? this.frameMs * 0.9 + ms * 0.1 : ms;
+  }
+}
+
+/**
+ * Particles per square CSS pixel of head area at which `exposure` is calibrated.
+ * A larger flower spreads the same particles over more pixels; scaling exposure keeps
+ * the grain's apparent density, and so the flower's look, the same at any size.
+ */
+const REFERENCE_DENSITY = 4.8;
+function densityCompensation(particles: number, unitPx: number): number {
+  const density = particles / Math.max(1, unitPx * unitPx);
+  return Math.min(3, Math.max(0.35, REFERENCE_DENSITY / density));
+}

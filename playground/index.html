@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Grain · playground</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="layout">
+      <section class="editor" aria-label="Preview">
+        <div class="tabs"><span class="tab">sample.ts</span></div>
+        <div class="stage" id="stage">
+          <div class="gutter" id="gutter" aria-hidden="true"></div>
+          <pre class="code" id="code"></pre>
+        </div>
+      </section>
+      <aside class="panel" id="panel" aria-label="Settings"></aside>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

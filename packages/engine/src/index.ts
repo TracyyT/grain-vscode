@@ -1,0 +1,14 @@
+export { GrainView, DEFAULTS, type GrainOptions, type GrainStats, type DeepPartial } from './view';
+export { createRose, rosePoint, ROSE_DEFAULTS, THETA_MAX, type RoseOptions } from './shapes/rose';
+export { leafSurface, type LeafOptions } from './geometry/leaf';
+export { sampleSurface, areaElement, type ParametricSurface, type SurfaceSample } from './geometry/surface';
+export { PointCloudBuilder, STRIDE, Material, type PointCloud, type Bounds } from './geometry/pointcloud';
+export { ParticleRenderer, type FrameParams, type Rect } from './render/renderer';
+export { MaskField } from './render/mask';
+export { FrameLoop, type Scheduler } from './animation/loop';
+export { layoutScene, type Placement, type Camera, type Layout } from './scene';
+export { themePalette, readability, type Palette, type PaletteOptions, type ReadabilityRow } from './palette/palette';
+export { mulberry32, gaussian, type Rng } from './math/random';
+export { rotationYawPitch, transform, type Mat3 } from './math/mat3';
+export * as color from './math/color';
+export { PRESETS, DEFAULT_PRESET, type Preset, type PresetName } from './presets';

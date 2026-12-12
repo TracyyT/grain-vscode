@@ -2,3 +2,4 @@ node_modules/
 spike/phase0/results/
 *.vsix
 .DS_Store
+dist/

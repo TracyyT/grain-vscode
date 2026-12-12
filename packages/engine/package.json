@@ -1,0 +1,10 @@
+{
+  "name": "@grain/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dependency-free procedural particle renderer (WebGL2): parametric surfaces, rotation, perspective, depth shading.",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "sideEffects": false
+}
