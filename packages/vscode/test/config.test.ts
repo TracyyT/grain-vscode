@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PRESETS } from '@grain/engine';
-import { buildConfig, isInjectConfig, SETTINGS } from '../src/config';
+import { buildConfig, isInjectConfig, SETTINGS, settingDefaults } from '../src/config';
 
 const OFF = { pausedByCommand: false, hiddenByCommand: false };
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
@@ -63,6 +63,18 @@ describe('buildConfig', () => {
     expect(buildConfig({ preset: 'classic-rose' }, OFF).options.shape.leafSize).toBe(1);
     // a hold longer than the cycle leaves time to open and close
     expect(buildConfig({ 'bloom.cycleSeconds': 20, 'bloom.holdSeconds': 60 }, OFF).options.bloom.holdSeconds).toBe(16);
+  });
+
+  it('settingDefaults gives each preset\'s values in setting units', () => {
+    for (const preset of ['signature-rose', 'classic-rose'] as const) {
+      const d = settingDefaults(preset);
+      expect(Object.keys(d).sort()).toEqual([...SETTINGS].sort());
+      const a = buildConfig(d, OFF, 0), b = buildConfig({ preset }, OFF, 0);
+      expect(a.options.camera.elevation).toBeCloseTo(b.options.camera.elevation, 6);
+      a.options.camera.elevation = b.options.camera.elevation;
+      expect(a).toEqual(b);
+    }
+    expect(settingDefaults('signature-rose')).toMatchObject({ flowerSize: 36, 'bloom.cycleSeconds': 60, 'camera.elevation': 30 });
   });
 
   it('disables or pauses Grain from settings or commands', () => {

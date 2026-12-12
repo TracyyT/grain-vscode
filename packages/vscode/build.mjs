@@ -1,6 +1,7 @@
-// Builds the three parts of the extension:
+// Builds the four parts of the extension:
 //   dist/extension.js     the extension (Node, CommonJS)
 //   dist/grain-inject.js  the workbench script (browser, single file, unminified so it can be audited)
+//   dist/panel.js         the settings panel (webview)
 //   dist/uninstall.js     restores VS Code's files when the extension is uninstalled
 import { build } from 'vite';
 import path from 'node:path';
@@ -44,6 +45,21 @@ await build({
     rollupOptions: { external: ['vscode'], output: { format: 'cjs', entryFileNames: 'extension.js' } },
   },
   ssr: { noExternal: true, target: 'node' },
+});
+
+// dist/panel.js: the settings panel's script (webview, single file)
+await build({
+  root,
+  configFile: false,
+  logLevel: 'warn',
+  build: {
+    outDir: dist,
+    emptyOutDir: false,
+    target: 'es2022',
+    minify: false,
+    sourcemap: false,
+    lib: { entry: path.join(root, 'src/panel/webview.ts'), formats: ['iife'], name: 'GrainPanel', fileName: () => 'panel.js' },
+  },
 });
 
 // dist/uninstall.js: run by VS Code when the extension is uninstalled ("vscode:uninstall")

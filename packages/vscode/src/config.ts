@@ -136,3 +136,27 @@ export function isInjectConfig(v: unknown): v is InjectConfig {
   return !!c && c.version === 1 && typeof c.writtenAt === 'number' && typeof c.enabled === 'boolean'
     && !!c.options && typeof c.options.shape?.particles === 'number' && typeof c.options.fps === 'number';
 }
+
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+/**
+ * Each setting's value for a preset, in the units the settings use (percent, seconds, degrees).
+ * The settings panel shows these for settings the user has not set.
+ * buildConfig(settingDefaults(p)) equals buildConfig({ preset: p }).
+ */
+export function settingDefaults(preset: PresetName): Record<SettingKey, unknown> {
+  const o = buildConfig({ preset }, { pausedByCommand: false, hiddenByCommand: false }, 0).options;
+  const a = o.appearance;
+  return {
+    enabled: true, preset, paused: false, pauseWhenUnfocused: true,
+    flowerSize: r1(o.placement.size * 100), 'position.horizontal': r1(o.placement.x * 100), 'position.vertical': r1(o.placement.y * 100),
+    particles: o.shape.particles, particleSize: a.pointSize, showStem: o.shape.stem, showLeaves: o.shape.leaves,
+    leafSize: r1(o.shape.leafSize * 100), petalVeins: r1(o.shape.veins * 100), petalTones: r1(o.shape.variation * 100),
+    'sprinkles.enabled': o.sprinkles.enabled, 'sprinkles.amount': r1(o.sprinkles.amount * 100), 'sprinkles.size': r1((o.sprinkles.size / SPRINKLE_DEFAULTS.size) * 100),
+    'bloom.enabled': o.bloom.enabled, 'bloom.cycleSeconds': o.bloom.cycleSeconds, 'bloom.minimum': r1(o.bloom.min * 100), 'bloom.maximum': r1(o.bloom.max * 100), 'bloom.holdSeconds': o.bloom.holdSeconds,
+    opacity: a.opacity === 'auto' ? null : r1(a.opacity * 100), 'colors.hue': a.hue === 'auto' ? null : a.hue, 'colors.saturation': r1(a.saturation * 100),
+    'colors.petal': '', 'colors.petalEdge': '', 'colors.leaf': '',
+    'rotation.secondsPerTurn': o.motion.secondsPerTurn, 'rotation.direction': o.motion.direction < 0 ? 'clockwise' : 'counterclockwise',
+    'camera.elevation': r1((o.camera.elevation * 180) / Math.PI), frameRate: o.fps,
+  };
+}
