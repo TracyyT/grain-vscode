@@ -4,6 +4,8 @@ A slowly turning 3D rose drawn in fine particles behind the code in your VS Code
 The rose opens from a bud into full bloom and folds back again. Small sprinkles slip off
 its petals and fade as they fall.
 
+![Grain: a particle rose blooming behind code in VS Code](docs/demo.gif)
+
 Grain is not a theme. It does not change your theme, colors, syntax highlighting or
 settings. It only adds a transparent layer behind the text, and the rose's soft pastel
 colors are chosen to match your theme's background.
