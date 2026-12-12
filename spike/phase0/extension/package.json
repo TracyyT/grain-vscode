@@ -1,0 +1,19 @@
+{
+  "name": "grain-spike",
+  "displayName": "Grain (Phase 0 spike)",
+  "description": "Throwaway integration spike: procedural particle art behind the editor.",
+  "version": "0.0.0",
+  "publisher": "grain-dev",
+  "private": true,
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "grain.apply", "title": "Grain: Apply Background (modifies VS Code installation)" },
+      { "command": "grain.restore", "title": "Grain: Remove Background and Restore VS Code Files" },
+      { "command": "grain.status", "title": "Grain: Show Integration Status" }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "grain-phase0-spike",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway Phase 0 integration spike. Not part of the shipped extension.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

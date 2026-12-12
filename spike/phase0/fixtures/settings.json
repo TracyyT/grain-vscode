@@ -1,0 +1,12 @@
+{
+  "update.mode": "none",
+  "extensions.autoUpdate": "off",
+  "extensions.autoCheckUpdates": false,
+  "telemetry.telemetryLevel": "off",
+  "workbench.startupEditor": "none",
+  "window.dialogStyle": "custom",
+  "window.restoreWindows": "none",
+  "workbench.enableExperiments": false,
+  "chat.disableAIFeatures": true,
+  "workbench.colorTheme": "Dark Modern"
+}
