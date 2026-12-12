@@ -63,313 +63,353 @@
         "category": "Grain"
       }
     ],
-    "configuration": {
-      "title": "Grain",
-      "properties": {
-        "grain.enabled": {
-          "type": "boolean",
-          "default": true,
-          "scope": "application",
-          "order": 0,
-          "markdownDescription": "Show the Grain flower. Turning this off removes the flower and stops all Grain rendering immediately. To also undo the change to VS Code's files, run **Grain: Remove from VS Code and Restore Original Files**."
-        },
-        "grain.preset": {
-          "type": "string",
-          "default": "signature-rose",
-          "enum": [
-            "signature-rose",
-            "classic-rose"
-          ],
-          "scope": "application",
-          "order": 1,
-          "enumItemLabels": [
-            "Signature Rose",
-            "Classic Rose"
-          ],
-          "enumDescriptions": [
-            "Blooms from a bud to a full rose and back every 60 s, with fine petal veins, layered petal tones and slow falling sprinkles; 135k particles, one turn every 30 s.",
-            "The rose approved in Phase 1: static full bloom, plain petals, no sprinkles."
-          ],
-          "description": "Starting point for the flower. The settings below override individual values of the preset."
-        },
-        "grain.paused": {
-          "type": "boolean",
-          "default": false,
-          "scope": "application",
-          "order": 2,
-          "description": "Stop the rotation and keep the flower still."
-        },
-        "grain.pauseWhenUnfocused": {
-          "type": "boolean",
-          "default": true,
-          "scope": "application",
-          "order": 3,
-          "description": "Pause the animation while the VS Code window is not focused (saves energy)."
-        },
-        "grain.flowerSize": {
-          "type": "number",
-          "default": 36,
-          "minimum": 10,
-          "maximum": 90,
-          "scope": "application",
-          "order": 4,
-          "description": "Overall flower size, in percent of the editor area's shorter side (the open rose's width is about this share; stem, leaves and sprinkles scale with it)."
-        },
-        "grain.size": {
-          "type": "number",
-          "default": 36,
-          "minimum": 10,
-          "maximum": 90,
-          "scope": "application",
-          "order": 5,
-          "description": "Replaced by Flower Size; still read when Flower Size is not set.",
-          "deprecationMessage": "Use \"Grain: Flower Size\" (grain.flowerSize) instead."
-        },
-        "grain.position.horizontal": {
-          "type": "number",
-          "default": 80,
-          "minimum": 0,
-          "maximum": 100,
-          "scope": "application",
-          "order": 6,
-          "description": "Horizontal position of the flower within the editor area (0 = left edge, 100 = right edge)."
-        },
-        "grain.position.vertical": {
-          "type": "number",
-          "default": 60,
-          "minimum": 0,
-          "maximum": 100,
-          "scope": "application",
-          "order": 7,
-          "description": "Vertical position of the flower head within the editor area (0 = top, 100 = bottom)."
-        },
-        "grain.particles": {
-          "type": "number",
-          "default": 135000,
-          "minimum": 10000,
-          "maximum": 300000,
-          "scope": "application",
-          "order": 8,
-          "description": "Number of particles (grain density). More particles make the petals look finer and fuller; rendering cost grows only slightly."
-        },
-        "grain.particleSize": {
-          "type": "number",
-          "default": 0.55,
-          "minimum": 0.3,
-          "maximum": 1.5,
-          "scope": "application",
-          "order": 9,
-          "description": "Size of each particle in CSS pixels."
-        },
-        "grain.showStem": {
-          "type": "boolean",
-          "default": true,
-          "scope": "application",
-          "order": 10,
-          "description": "Draw the stem and sepals."
-        },
-        "grain.showLeaves": {
-          "type": "boolean",
-          "default": true,
-          "scope": "application",
-          "order": 11,
-          "description": "Draw the leaves."
-        },
-        "grain.leafSize": {
-          "type": "number",
-          "default": 120,
-          "minimum": 60,
-          "maximum": 160,
-          "scope": "application",
-          "order": 12,
-          "description": "Leaf size, in percent of the original leaves."
-        },
-        "grain.petalVeins": {
-          "type": "number",
-          "default": 50,
-          "minimum": 0,
-          "maximum": 100,
-          "scope": "application",
-          "order": 13,
-          "description": "Fine veins fanning out across each petal, drawn as denser grain (0 = none)."
-        },
-        "grain.petalTones": {
-          "type": "number",
-          "default": 60,
-          "minimum": 0,
-          "maximum": 100,
-          "scope": "application",
-          "order": 14,
-          "description": "Tone differences between petals, so the layers of the bloom read apart (0 = uniform)."
-        },
-        "grain.sprinkles.enabled": {
-          "type": "boolean",
-          "default": true,
-          "scope": "application",
-          "order": 15,
-          "description": "Fine glints that slip off the petal rims and fade as they fall."
-        },
-        "grain.sprinkles.amount": {
-          "type": "number",
-          "default": 100,
-          "minimum": 10,
-          "maximum": 300,
-          "scope": "application",
-          "order": 16,
-          "description": "How many sprinkles fall, in percent of the default."
-        },
-        "grain.sprinkles.size": {
-          "type": "number",
-          "default": 100,
-          "minimum": 30,
-          "maximum": 200,
-          "scope": "application",
-          "order": 17,
-          "description": "Sprinkle size, in percent of the default."
-        },
-        "grain.bloom.enabled": {
-          "type": "boolean",
-          "default": true,
-          "scope": "application",
-          "order": 18,
-          "description": "Auto-bloom: the rose slowly opens from a bud into full bloom, rests, and folds back, while it keeps turning. Off: a static, fully bloomed rose."
-        },
-        "grain.bloom.cycleSeconds": {
-          "type": "number",
-          "default": 60,
-          "minimum": 15,
-          "maximum": 600,
-          "scope": "application",
-          "order": 19,
-          "description": "Seconds for one blooming cycle (bud → full bloom → bud), including the full-bloom hold."
-        },
-        "grain.bloom.minimum": {
-          "type": "number",
-          "default": 12,
-          "minimum": 0,
-          "maximum": 100,
-          "scope": "application",
-          "order": 20,
-          "description": "How open the rose is at its most closed, in percent (0 = tight bud)."
-        },
-        "grain.bloom.maximum": {
-          "type": "number",
-          "default": 100,
-          "minimum": 0,
-          "maximum": 100,
-          "scope": "application",
-          "order": 21,
-          "description": "How open the rose is at its most open, in percent (100 = full bloom)."
-        },
-        "grain.bloom.holdSeconds": {
-          "type": "number",
-          "default": 8,
-          "minimum": 0,
-          "maximum": 120,
-          "scope": "application",
-          "order": 22,
-          "description": "Seconds the rose rests in full bloom in each cycle (at most the cycle length minus 4 s)."
-        },
-        "grain.opacity": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "default": null,
-          "minimum": 5,
-          "maximum": 100,
-          "scope": "application",
-          "order": 23,
-          "markdownDescription": "Maximum opacity of the flower in percent. Leave empty to choose automatically for the current theme (keeps code readable)."
-        },
-        "grain.colors.hue": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "default": null,
-          "minimum": 0,
-          "maximum": 359,
-          "scope": "application",
-          "order": 24,
-          "markdownDescription": "Petal hue in degrees (0 = red, 30 = peach, 280 = lilac). Leave empty to match the theme automatically."
-        },
-        "grain.colors.saturation": {
-          "type": "number",
-          "default": 100,
-          "minimum": 0,
-          "maximum": 160,
-          "scope": "application",
-          "order": 25,
-          "description": "Color intensity in percent of the default pastel (0 = greyscale)."
-        },
-        "grain.colors.petal": {
-          "type": "string",
-          "default": "",
-          "scope": "application",
-          "order": 26,
-          "markdownDescription": "Explicit petal color (for example `#d9a5b3`). Leave empty for theme-matched colors.",
-          "pattern": "^$|^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
-          "patternErrorMessage": "Use a hex color such as #d9a5b3, or leave empty for theme-matched colors."
-        },
-        "grain.colors.petalEdge": {
-          "type": "string",
-          "default": "",
-          "scope": "application",
-          "order": 27,
-          "markdownDescription": "Explicit color for petal edges. Leave empty for theme-matched colors.",
-          "pattern": "^$|^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
-          "patternErrorMessage": "Use a hex color such as #d9a5b3, or leave empty for theme-matched colors."
-        },
-        "grain.colors.leaf": {
-          "type": "string",
-          "default": "",
-          "scope": "application",
-          "order": 28,
-          "markdownDescription": "Explicit color for leaves and stem. Leave empty for theme-matched colors.",
-          "pattern": "^$|^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
-          "patternErrorMessage": "Use a hex color such as #d9a5b3, or leave empty for theme-matched colors."
-        },
-        "grain.rotation.secondsPerTurn": {
-          "type": "number",
-          "default": 30,
-          "minimum": 5,
-          "maximum": 600,
-          "scope": "application",
-          "order": 29,
-          "description": "Seconds for one full turn of the flower."
-        },
-        "grain.rotation.direction": {
-          "type": "string",
-          "default": "counterclockwise",
-          "enum": [
-            "counterclockwise",
-            "clockwise"
-          ],
-          "scope": "application",
-          "order": 30,
-          "description": "Rotation direction, seen from above."
-        },
-        "grain.camera.elevation": {
-          "type": "number",
-          "default": 30,
-          "minimum": -10,
-          "maximum": 75,
-          "scope": "application",
-          "order": 31,
-          "description": "Viewing angle in degrees: how far the view looks down onto the flower (0 = side view)."
-        },
-        "grain.frameRate": {
-          "type": "number",
-          "default": 20,
-          "minimum": 5,
-          "maximum": 60,
-          "scope": "application",
-          "order": 32,
-          "description": "Maximum frames per second. 20 looks smooth for a slow rotation; higher values use more energy."
+    "configuration": [
+      {
+        "id": "grain.general",
+        "title": "General",
+        "order": 0,
+        "properties": {
+          "grain.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 0,
+            "markdownDescription": "Show the flower behind your code. To also undo the change to VS Code's files, run **Grain: Remove from VS Code and Restore Original Files**."
+          },
+          "grain.preset": {
+            "type": "string",
+            "default": "signature-rose",
+            "enum": [
+              "signature-rose",
+              "classic-rose"
+            ],
+            "scope": "application",
+            "order": 1,
+            "description": "Starting look. The settings below override it.",
+            "enumItemLabels": [
+              "Signature Rose",
+              "Classic Rose"
+            ],
+            "enumDescriptions": [
+              "Blooms and closes every 60 s, with petal veins, petal tones, falling sprinkles and a curved stem with thorns.",
+              "A still, fully open rose with plain petals and no sprinkles."
+            ]
+          },
+          "grain.paused": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "order": 2,
+            "description": "Hold the flower still."
+          },
+          "grain.pauseWhenUnfocused": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 3,
+            "description": "Pause while the VS Code window is in the background (saves energy)."
+          }
+        }
+      },
+      {
+        "id": "grain.layout",
+        "title": "Size & Position",
+        "order": 1,
+        "properties": {
+          "grain.flowerSize": {
+            "type": "number",
+            "default": 36,
+            "minimum": 10,
+            "maximum": 90,
+            "scope": "application",
+            "order": 0,
+            "description": "Overall size, in % of the editor area's shorter side."
+          },
+          "grain.position.horizontal": {
+            "type": "number",
+            "default": 80,
+            "minimum": 0,
+            "maximum": 100,
+            "scope": "application",
+            "order": 1,
+            "description": "Horizontal position, in % (0 = left edge, 100 = right edge)."
+          },
+          "grain.position.vertical": {
+            "type": "number",
+            "default": 60,
+            "minimum": 0,
+            "maximum": 100,
+            "scope": "application",
+            "order": 2,
+            "description": "Vertical position of the flower head, in % (0 = top, 100 = bottom)."
+          }
+        }
+      },
+      {
+        "id": "grain.blooming",
+        "title": "Blooming",
+        "order": 2,
+        "properties": {
+          "grain.bloom.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 0,
+            "description": "Slowly open from a bud into full bloom and fold back again. Off: a still, fully open rose."
+          },
+          "grain.bloom.cycleSeconds": {
+            "type": "number",
+            "default": 60,
+            "minimum": 15,
+            "maximum": 600,
+            "scope": "application",
+            "order": 1,
+            "description": "Length of one bloom cycle, in seconds (including the full-bloom hold)."
+          },
+          "grain.bloom.minimum": {
+            "type": "number",
+            "default": 12,
+            "minimum": 0,
+            "maximum": 100,
+            "scope": "application",
+            "order": 2,
+            "description": "How open the rose is at its most closed, in % (0 = tight bud)."
+          },
+          "grain.bloom.maximum": {
+            "type": "number",
+            "default": 100,
+            "minimum": 0,
+            "maximum": 100,
+            "scope": "application",
+            "order": 3,
+            "description": "How open the rose is at its most open, in % (100 = full bloom)."
+          },
+          "grain.bloom.holdSeconds": {
+            "type": "number",
+            "default": 8,
+            "minimum": 0,
+            "maximum": 120,
+            "scope": "application",
+            "order": 4,
+            "description": "Time spent in full bloom in each cycle, in seconds."
+          }
+        }
+      },
+      {
+        "id": "grain.sprinkles",
+        "title": "Sprinkles",
+        "order": 3,
+        "properties": {
+          "grain.sprinkles.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 0,
+            "description": "Glints that slip off the petals and fade as they fall."
+          },
+          "grain.sprinkles.amount": {
+            "type": "number",
+            "default": 100,
+            "minimum": 10,
+            "maximum": 300,
+            "scope": "application",
+            "order": 1,
+            "description": "How many sprinkles fall, in % of the default."
+          },
+          "grain.sprinkles.size": {
+            "type": "number",
+            "default": 100,
+            "minimum": 30,
+            "maximum": 200,
+            "scope": "application",
+            "order": 2,
+            "description": "Sprinkle size, in % of the default."
+          }
+        }
+      },
+      {
+        "id": "grain.flower",
+        "title": "Flower",
+        "order": 4,
+        "properties": {
+          "grain.showStem": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 0,
+            "description": "Show the stem, sepals and thorns."
+          },
+          "grain.showLeaves": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 1,
+            "description": "Show the leaves."
+          },
+          "grain.leafSize": {
+            "type": "number",
+            "default": 120,
+            "minimum": 60,
+            "maximum": 160,
+            "scope": "application",
+            "order": 2,
+            "description": "Leaf size, in % of the original leaves."
+          },
+          "grain.petalVeins": {
+            "type": "number",
+            "default": 50,
+            "minimum": 0,
+            "maximum": 100,
+            "scope": "application",
+            "order": 3,
+            "description": "Fine veins on the petals, in % (0 = none)."
+          },
+          "grain.petalTones": {
+            "type": "number",
+            "default": 60,
+            "minimum": 0,
+            "maximum": 100,
+            "scope": "application",
+            "order": 4,
+            "description": "Shade differences between petals, in % (0 = all the same)."
+          },
+          "grain.particles": {
+            "type": "number",
+            "default": 135000,
+            "minimum": 10000,
+            "maximum": 300000,
+            "scope": "application",
+            "order": 5,
+            "description": "Number of particles. More particles look finer and fuller."
+          },
+          "grain.particleSize": {
+            "type": "number",
+            "default": 0.55,
+            "minimum": 0.3,
+            "maximum": 1.5,
+            "scope": "application",
+            "order": 6,
+            "description": "Size of each particle, in pixels."
+          }
+        }
+      },
+      {
+        "id": "grain.colors",
+        "title": "Colors",
+        "order": 5,
+        "properties": {
+          "grain.opacity": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null,
+            "minimum": 5,
+            "maximum": 100,
+            "scope": "application",
+            "order": 0,
+            "markdownDescription": "Maximum opacity, in %. Leave empty to choose automatically for your theme."
+          },
+          "grain.colors.hue": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null,
+            "minimum": 0,
+            "maximum": 359,
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "Petal hue, in degrees (0 = red, 30 = peach, 280 = lilac). Leave empty to match your theme."
+          },
+          "grain.colors.saturation": {
+            "type": "number",
+            "default": 100,
+            "minimum": 0,
+            "maximum": 160,
+            "scope": "application",
+            "order": 2,
+            "description": "Color strength, in % of the default pastel (0 = grey)."
+          },
+          "grain.colors.petal": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "order": 3,
+            "markdownDescription": "Petal color as a hex value, such as `#d9a5b3`. Leave empty to match your theme.",
+            "pattern": "^$|^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+            "patternErrorMessage": "Use a hex color such as #d9a5b3, or leave empty for theme-matched colors."
+          },
+          "grain.colors.petalEdge": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "order": 4,
+            "markdownDescription": "Petal edge color as a hex value. Leave empty to match your theme.",
+            "pattern": "^$|^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+            "patternErrorMessage": "Use a hex color such as #d9a5b3, or leave empty for theme-matched colors."
+          },
+          "grain.colors.leaf": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "order": 5,
+            "markdownDescription": "Leaf and stem color as a hex value. Leave empty to match your theme.",
+            "pattern": "^$|^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+            "patternErrorMessage": "Use a hex color such as #d9a5b3, or leave empty for theme-matched colors."
+          }
+        }
+      },
+      {
+        "id": "grain.motion",
+        "title": "Motion",
+        "order": 6,
+        "properties": {
+          "grain.rotation.secondsPerTurn": {
+            "type": "number",
+            "default": 30,
+            "minimum": 5,
+            "maximum": 600,
+            "scope": "application",
+            "order": 0,
+            "description": "Seconds for one full turn."
+          },
+          "grain.rotation.direction": {
+            "type": "string",
+            "default": "counterclockwise",
+            "enum": [
+              "counterclockwise",
+              "clockwise"
+            ],
+            "scope": "application",
+            "order": 1,
+            "description": "Turning direction, seen from above.",
+            "enumItemLabels": [
+              "Counterclockwise",
+              "Clockwise"
+            ]
+          },
+          "grain.camera.elevation": {
+            "type": "number",
+            "default": 30,
+            "minimum": -10,
+            "maximum": 75,
+            "scope": "application",
+            "order": 2,
+            "description": "Viewing angle, in degrees (0 = side view; higher looks down into the flower)."
+          },
+          "grain.frameRate": {
+            "type": "number",
+            "default": 20,
+            "minimum": 5,
+            "maximum": 60,
+            "scope": "application",
+            "order": 3,
+            "description": "Maximum frames per second. Higher is smoother but uses more energy."
+          }
         }
       }
-    }
+    ]
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

@@ -45,7 +45,7 @@ describe('buildConfig', () => {
   });
 
   it('clamps out-of-range values and ignores malformed ones', () => {
-    const o = buildConfig({ particles: 5, frameRate: 500, size: 'big', 'colors.petal': 'url(x)', opacity: null, 'colors.hue': null }, OFF).options;
+    const o = buildConfig({ particles: 5, frameRate: 500, flowerSize: 'big', 'colors.petal': 'url(x)', opacity: null, 'colors.hue': null }, OFF).options;
     expect(o.shape.particles).toBe(10_000);
     expect(o.fps).toBe(60);
     expect(o.placement.size).toBe(0.36);
@@ -65,11 +65,6 @@ describe('buildConfig', () => {
     expect(buildConfig({ 'bloom.cycleSeconds': 20, 'bloom.holdSeconds': 60 }, OFF).options.bloom.holdSeconds).toBe(16);
   });
 
-  it('reads the earlier Size setting when Flower Size is not set', () => {
-    expect(buildConfig({ size: 60 }, OFF).options.placement.size).toBe(0.6);
-    expect(buildConfig({ size: 60, flowerSize: 45 }, OFF).options.placement.size).toBe(0.45);
-  });
-
   it('disables or pauses Grain from settings or commands', () => {
     expect(buildConfig({ enabled: false }, OFF).enabled).toBe(false);
     expect(buildConfig({}, { ...OFF, hiddenByCommand: true }).enabled).toBe(false);
@@ -77,7 +72,9 @@ describe('buildConfig', () => {
   });
 
   it('every setting in package.json is read, with defaults equal to the preset', () => {
-    const props = manifest.contributes.configuration.properties as Record<string, { default: unknown; scope: string }>;
+    const sections = manifest.contributes.configuration as { title: string; properties: Record<string, { default: unknown; scope: string }> }[];
+    expect(sections.map((x) => x.title)).toEqual(['General', 'Size & Position', 'Blooming', 'Sprinkles', 'Flower', 'Colors', 'Motion']);
+    const props = Object.assign({}, ...sections.map((x) => x.properties)) as Record<string, { default: unknown; scope: string }>;
     expect(Object.keys(props).map((k) => k.replace(/^grain\./, '')).sort()).toEqual([...SETTINGS].sort());
     for (const p of Object.values(props)) expect(p.scope).toBe('application');
     const user = Object.fromEntries(Object.entries(props).map(([k, p]) => [k.replace(/^grain\./, ''), p.default]));

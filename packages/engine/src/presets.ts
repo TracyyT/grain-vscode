@@ -28,7 +28,7 @@ export const PRESETS = {
   },
   'classic-rose': {
     label: 'Classic Rose',
-    description: 'The rose approved in Phase 1: static full bloom, plain petals, no sprinkles; 135k particles, one turn every 30 s.',
+    description: 'A still, fully open rose with plain petals and no sprinkles; 135k particles, one turn every 30 s.',
     options: {
       shape: { particles: 135_000, seed: 7, bloom: 0.62, edges: 0.55, grain: 0.0035, veins: 0, variation: 0, stem: true, leaves: true, leafSize: 1, leafLift: 0, leafStalk: 1, stemCurve: 0, thorns: 0 },
       placement: { x: 0.8, y: 0.6, size: 0.36 },

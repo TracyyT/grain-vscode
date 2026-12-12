@@ -24,7 +24,7 @@ export interface InjectConfig {
 /** Every setting Grain reads. All are application-wide (`scope: application`). */
 export const SETTINGS = [
   'enabled', 'preset', 'paused', 'pauseWhenUnfocused',
-  'flowerSize', 'size', 'position.horizontal', 'position.vertical',
+  'flowerSize', 'position.horizontal', 'position.vertical',
   'particles', 'particleSize', 'showStem', 'showLeaves', 'leafSize', 'petalVeins', 'petalTones', 'sprinkles.enabled', 'sprinkles.amount', 'sprinkles.size',
   'bloom.enabled', 'bloom.cycleSeconds', 'bloom.minimum', 'bloom.maximum', 'bloom.holdSeconds',
   'opacity', 'colors.hue', 'colors.saturation', 'colors.petal', 'colors.petalEdge', 'colors.leaf',
@@ -65,8 +65,7 @@ export function buildConfig(user: UserSettings, toggles: ToggleState, now = Date
   const bloomMin = num(user['bloom.minimum'], 0, 100), bloomMax = num(user['bloom.maximum'], 0, 100);
   const cycleSeconds = num(user['bloom.cycleSeconds'], 15, 600) ?? bloom.cycleSeconds;
 
-  // `size` is the setting's earlier name, still honoured when Flower Size is not set
-  const size = num(user.flowerSize, 10, 90) ?? num(user.size, 10, 90);
+  const size = num(user.flowerSize, 10, 90);
   const px = num(user['position.horizontal'], 0, 100);
   const py = num(user['position.vertical'], 0, 100);
   const opacity = num(user.opacity, 5, 100);
