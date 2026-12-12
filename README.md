@@ -1,2 +1,136 @@
-# grain-vscode
-Live 3D particle background for VS Code
+# Grain
+
+A slowly turning 3D rose drawn in fine particles behind the code in your VS Code editor.
+The rose opens from a bud into full bloom and folds back again. Small sprinkles slip off
+its petals and fade as they fall.
+
+Grain is not a theme. It does not change your theme, colors, syntax highlighting or
+settings. It only adds a transparent layer behind the text, and the rose's soft pastel
+colors are chosen to match your theme's background.
+
+> **Status: early (0.1.0).** Grain is not on the VS Code Marketplace yet. So far it has been
+> tested only with VS Code 1.149 on macOS.
+
+## Before you install: what Grain changes
+
+VS Code has no official way for extensions to draw behind the editor text. To do it, Grain
+adds **one line** to a file inside the VS Code application:
+
+```
+resources/app/out/vs/code/electron-browser/workbench/workbench.html
+```
+
+It also puts a small script and a settings file in a `grain/` folder next to that file.
+
+- **It always asks first.** Nothing is changed until you run **Grain: Install into VS Code**
+  and confirm.
+- **VS Code will say its installation "appears to be corrupt".** That happens because a VS Code
+  file changed. It is expected, and Grain does not hide or suppress the warning.
+- **It is fully reversible.** Grain backs up the original file before changing it.
+  **Grain: Remove from VS Code and Restore Original Files** puts it back and checks it against
+  VS Code's own checksum.
+- **VS Code updates undo the change.** After an update, Grain asks before installing again.
+- **It stays local.** The injected script reads only its own settings file: it makes no
+  network requests and does not use `eval`. Its source is
+  [`packages/vscode/src/inject/main.ts`](packages/vscode/src/inject/main.ts).
+- **It removes itself cleanly.** If anything goes wrong, Grain takes itself out of the page
+  and the editor looks exactly as VS Code drew it. When the extension is disabled or
+  uninstalled, the script draws nothing.
+
+Remove Grain *before* uninstalling the extension. Otherwise the added line stays in VS Code
+until the next VS Code update.
+
+If you are unsure, try Grain first in a separate copy of VS Code, run with its own
+`--user-data-dir` and `--extensions-dir`.
+
+## Install from source
+
+You need Node.js 22 or later and VS Code 1.90 or later.
+
+```sh
+git clone https://github.com/TracyyT/grain-vscode.git
+cd grain-vscode
+npm install
+npm run build:vscode
+code --extensionDevelopmentPath="$PWD/packages/vscode"
+```
+
+In the window that opens, open the Command Palette (⇧⌘P / Ctrl+Shift+P), run
+**Grain: Install into VS Code**, confirm, then reload the window.
+
+## Commands
+
+All commands are under **Grain** in the Command Palette.
+
+| Command | What it does |
+|---|---|
+| Install into VS Code… | Asks for consent, backs up the original file and adds Grain |
+| Remove from VS Code and Restore Original Files | Restores the original file and deletes Grain's files from VS Code |
+| Pause / Resume Animation | Stops or restarts the motion (does not change your settings) |
+| Hide / Show Flower | Hides or shows the flower (does not change your settings) |
+| Show Status | Shows whether Grain is installed and working |
+| Open Settings | Opens Grain's settings |
+
+## Settings
+
+Search for "grain" in Settings, or run **Grain: Open Settings**. Changes apply right away,
+without a reload. Each setting you leave at its default follows the chosen preset.
+
+| Area | Settings |
+|---|---|
+| General | Enabled, Preset (Signature Rose or Classic Rose), Paused, Pause When Unfocused |
+| Placement | Flower Size, Position (horizontal, vertical) |
+| Flower | Particles, Particle Size, Show Stem, Show Leaves, Leaf Size, Petal Veins, Petal Tones |
+| Blooming | Enabled, Cycle Seconds, Minimum, Maximum, Hold Seconds |
+| Sprinkles | Enabled, Amount, Size |
+| Color | Opacity, Hue, Saturation, explicit Petal / Petal Edge / Leaf colors |
+| Motion | Rotation seconds per turn, Rotation direction, Camera elevation, Frame Rate |
+
+**Presets**
+
+- **Signature Rose** (default) blooms and closes every 60 seconds and has petal veins, petal
+  tones, falling sprinkles, a gently curved stem with thorns, and 135,000 particles.
+- **Classic Rose** is a static, fully open rose with plain petals and no sprinkles.
+
+## Performance
+
+These figures were measured in VS Code on a Mac with 135,000 particles at 20 frames per second:
+
+- About 0.15 ms of JavaScript per frame. The blooming motion is computed on the GPU.
+- About 12% total CPU while animating (renderer and GPU process combined), and close to 0%
+  while paused.
+- No measurable change in typing latency (key press to screen).
+- The animation pauses when the window is unfocused or hidden. It also stays still when
+  "reduce motion" is turned on in VS Code or the operating system.
+
+## Project layout
+
+| Folder | Contents |
+|---|---|
+| `packages/engine` | The particle engine: rose geometry, blooming, sprinkles, WebGL2 renderer. No VS Code dependency. |
+| `packages/vscode` | The VS Code extension, the injected script and the installer |
+| `playground` | A browser page for trying every option live (`npm run dev`) |
+| `spike/phase0` | The original feasibility experiment |
+
+### Development
+
+```sh
+npm test              # unit tests
+npm run typecheck
+npm run dev           # playground at http://127.0.0.1:5173
+npm run build:vscode  # builds packages/vscode/dist
+```
+
+The scripts in `packages/vscode/e2e` drive a separate, copied VS Code app, never your main
+installation. The copy lives in `grain-sandbox` in your temporary folder, or wherever the
+`GRAIN_SANDBOX` environment variable points.
+
+## Credits
+
+The rose's shape follows Paul Nylander's
+[Rose-Shaped Parametric Surface](https://nylander.wordpress.com/2006/06/21/rose-shaped-parametric-surface/)
+(2006), reimplemented independently. See [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
+
+## License
+
+[MIT](LICENSE)
