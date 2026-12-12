@@ -39,26 +39,34 @@ It also puts a small script and a settings file in a `grain/` folder next to tha
   and the editor looks exactly as VS Code drew it. When the extension is disabled or
   uninstalled, the script draws nothing.
 
-Remove Grain *before* uninstalling the extension. Otherwise the added line stays in VS Code
-until the next VS Code update.
+- **Uninstalling cleans up too.** If you uninstall the extension without running Remove
+  first, Grain restores VS Code's file by itself the next time VS Code starts. VS Code may
+  need two restarts before it finishes removing the extension.
 
 If you are unsure, try Grain first in a separate copy of VS Code, run with its own
 `--user-data-dir` and `--extensions-dir`.
 
-## Install from source
+## Install
 
-You need Node.js 22 or later and VS Code 1.90 or later.
+Grain is installed from a `.vsix` package file. To build it, you need Node.js 22 or later;
+Grain itself needs VS Code 1.90 or later.
 
 ```sh
 git clone https://github.com/TracyyT/grain-vscode.git
 cd grain-vscode
 npm install
-npm run build:vscode
-code --extensionDevelopmentPath="$PWD/packages/vscode"
+npm run package:vscode
+code --install-extension packages/vscode/grain-0.1.0.vsix
 ```
 
-In the window that opens, open the Command Palette (⇧⌘P / Ctrl+Shift+P), run
-**Grain: Install into VS Code**, confirm, then reload the window.
+You can also install the file from VS Code: open the Extensions view, click **…**, and choose
+**Install from VSIX…**.
+
+Then open the Command Palette (⇧⌘P / Ctrl+Shift+P), run **Grain: Install into VS Code**,
+confirm, and reload the window.
+
+To uninstall, run **Grain: Remove from VS Code and Restore Original Files**, then uninstall
+the extension as usual.
 
 ## Commands
 
@@ -117,10 +125,11 @@ These figures were measured in VS Code on a Mac with 135,000 particles at 20 fra
 ### Development
 
 ```sh
-npm test              # unit tests
+npm test                # unit tests
 npm run typecheck
-npm run dev           # playground at http://127.0.0.1:5173
-npm run build:vscode  # builds packages/vscode/dist
+npm run dev             # playground at http://127.0.0.1:5173
+npm run build:vscode    # builds packages/vscode/dist
+npm run package:vscode  # builds packages/vscode/grain-0.1.0.vsix
 ```
 
 The scripts in `packages/vscode/e2e` drive a separate, copied VS Code app, never your main

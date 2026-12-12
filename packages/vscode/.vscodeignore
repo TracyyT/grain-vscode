@@ -1,0 +1,7 @@
+# Only the built extension goes into the .vsix: dist/, package.json, README, LICENSE, ACKNOWLEDGMENTS
+**
+!dist/**
+!package.json
+!README.md
+!LICENSE
+!ACKNOWLEDGMENTS.md

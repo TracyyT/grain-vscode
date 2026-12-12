@@ -3,6 +3,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { recordInstall, forgetInstall } from './installs';
 import * as patcher from './patcher';
 import { buildConfig, SETTINGS, type ToggleState, type UserSettings } from './config';
 
@@ -73,6 +74,7 @@ async function install(): Promise<void> {
   if (choice !== 'Install') return;
   try {
     const r = patcher.apply(appRoot(), stateDir(), { 'grain-inject.js': injectScript(), 'grain-config.json': configJson() });
+    recordInstall(ctx.extensionPath, appRoot());
     if (r.changed) await offerReload('Grain is installed. Reload the window (or restart VS Code) to see it. Other open windows show it after a reload.');
     else { push(); vscode.window.showInformationMessage('Grain is already installed.'); }
   } catch (e) {
@@ -83,6 +85,7 @@ async function install(): Promise<void> {
 async function remove(): Promise<void> {
   try {
     const r = patcher.restore(appRoot(), stateDir());
+    forgetInstall(ctx.extensionPath, appRoot());
     const verified = r.pristine === true ? 'VS Code\'s files match the original release again.' : 'Could not verify against the release checksum.';
     await offerReload(`Grain was removed from VS Code. ${verified} Reload or restart to finish.`);
   } catch (e) {
@@ -131,6 +134,8 @@ export function activate(context: vscode.ExtensionContext): void {
   push();
 
   const s = safeStatus();
+  // remembered for the uninstall script, which restores VS Code's files if the extension is removed
+  if (s?.status === 'applied') recordInstall(context.extensionPath, appRoot());
   if (s?.status === 'lost-after-update') {
     // After a VS Code update the change is gone. Ask; never reinstall silently.
     vscode.window.showInformationMessage('A VS Code update removed Grain from the editor background. Install it again?', 'Install…', 'Not now')

@@ -6,6 +6,22 @@
   "publisher": "grain-dev",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TracyyT/grain-vscode.git"
+  },
+  "homepage": "https://github.com/TracyyT/grain-vscode#readme",
+  "bugs": {
+    "url": "https://github.com/TracyyT/grain-vscode/issues"
+  },
+  "keywords": [
+    "background",
+    "particles",
+    "rose",
+    "flower",
+    "animation",
+    "webgl"
+  ],
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -26,9 +42,12 @@
     "virtualWorkspaces": true
   },
   "scripts": {
+    "vscode:uninstall": "node ./dist/uninstall.js",
     "build": "node build.mjs",
     "e2e": "node e2e/integration.mjs",
-    "perf": "node e2e/perf.mjs"
+    "perf": "node e2e/perf.mjs",
+    "package": "node build.mjs && vsce package --no-dependencies",
+    "e2e:vsix": "node e2e/vsix.mjs"
   },
   "contributes": {
     "commands": [
@@ -412,9 +431,10 @@
     ]
   },
   "devDependencies": {
+    "@grain/engine": "*",
     "@types/node": "^22.0.0",
     "@types/vscode": "~1.90.0",
-    "playwright-core": "^1.66.0",
-    "@grain/engine": "*"
+    "@vscode/vsce": "^4.1.1",
+    "playwright-core": "^1.66.0"
   }
 }
