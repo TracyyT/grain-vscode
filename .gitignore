@@ -4,5 +4,7 @@ spike/phase0/results/
 .DS_Store
 dist/
 packages/vscode/LICENSE
+packages/vscode/README.md
+packages/vscode/.grain-installs.json
 packages/vscode/ACKNOWLEDGMENTS.md
 packages/vscode/e2e/results/

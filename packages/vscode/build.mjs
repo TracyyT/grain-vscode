@@ -1,6 +1,7 @@
-// Builds the two parts of the extension:
+// Builds the three parts of the extension:
 //   dist/extension.js     the extension (Node, CommonJS)
 //   dist/grain-inject.js  the workbench script (browser, single file, unminified so it can be audited)
+//   dist/uninstall.js     restores VS Code's files when the extension is uninstalled
 import { build } from 'vite';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -45,5 +46,23 @@ await build({
   ssr: { noExternal: true, target: 'node' },
 });
 
-for (const f of ['LICENSE', 'ACKNOWLEDGMENTS.md']) fs.copyFileSync(path.join(root, '../..', f), path.join(root, f));
+// dist/uninstall.js: run by VS Code when the extension is uninstalled ("vscode:uninstall")
+await build({
+  root,
+  configFile: false,
+  logLevel: 'warn',
+  build: {
+    outDir: dist,
+    emptyOutDir: false,
+    target: 'node20',
+    minify: false,
+    sourcemap: false,
+    ssr: path.join(root, 'src/uninstall.ts'),
+    rollupOptions: { output: { format: 'cjs', entryFileNames: 'uninstall.js' } },
+  },
+  ssr: { noExternal: true, target: 'node' },
+});
+
+// the root README, LICENSE and ACKNOWLEDGMENTS also go into the extension package
+for (const f of ['README.md', 'LICENSE', 'ACKNOWLEDGMENTS.md']) fs.copyFileSync(path.join(root, '../..', f), path.join(root, f));
 console.log(fs.readdirSync(dist).map((f) => `${f}  ${(fs.statSync(path.join(dist, f)).size / 1024).toFixed(1)} KiB`).join('\n'));
