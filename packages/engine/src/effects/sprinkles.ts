@@ -1,6 +1,7 @@
 import { STRIDE, Material, type Bounds, type PointCloud } from '../geometry/pointcloud';
 import { mulberry32, type Rng } from '../math/random';
 import { bloomHeadPoint } from '../animation/bloom';
+import { GROW } from '../animation/grow';
 
 export interface SprinkleOptions {
   enabled: boolean;
@@ -77,12 +78,15 @@ export class Sprinkles {
     this.dragT = new Float32Array(capacity);
     this.rng = mulberry32(seed);
     // birthplaces: rims of the outer petals (tone is 0 at a petal's base, 1 at its edge), so
-    // sprinkles fall through open space instead of inside the bloom
+    // sprinkles fall through open space instead of inside the bloom. A growing plant also sheds
+    // them from its leaf edges, so a few fall while it grows, before the flowers have opened.
     const d = cloud.data, idx: number[] = [];
-    const minR = cloud.bounds.radius * 0.6;
+    const growing = !!cloud.grow;
+    const minR = cloud.bounds.radius * (growing ? 0.25 : 0.6);
     for (let i = 0; i < cloud.count; i++) {
       const o = i * STRIDE;
-      if (d[o + 7] === Material.Petal && d[o + 6] > 0.9 && Math.hypot(d[o], d[o + 2]) > minR) idx.push(i);
+      const from = d[o + 7] === Material.Petal || (growing && d[o + 7] === Material.Foliage);
+      if (from && d[o + 6] > 0.9 && Math.hypot(d[o], d[o + 2]) > minR) idx.push(i);
     }
     this.sources = Uint32Array.from(idx);
   }
@@ -93,8 +97,9 @@ export class Sprinkles {
    * Advances the simulation by `dt` seconds while the flower is turned by `yaw`.
    * `bloom` (0 = bud … 1 = open), when the flower is blooming: sprinkles start on the moving
    * petals, and fewer fall while the flower is closed.
+   * `grow` (the growth clock), while a plant is growing: sprinkles fall only from petals already grown.
    */
-  step(dt: number, yaw: number, bloom?: number): void {
+  step(dt: number, yaw: number, bloom?: number, grow?: number): void {
     const o = this.options;
     if (!o.enabled || !this.sources.length) { this.alive = 0; this.count = 0; return; }
     dt = Math.min(dt, 0.25);
@@ -108,7 +113,11 @@ export class Sprinkles {
     while (this.carry >= 1) {
       this.carry -= 1;
       if (this.alive >= this.cap) { this.carry = 0; break; }
-      const i = this.sources[Math.floor(rng() * this.sources.length)];
+      // while growing, a few tries to find a birthplace that has already grown
+      const g = this.cloud.grow;
+      let i = this.sources[Math.floor(rng() * this.sources.length)];
+      for (let tries = 0; grow !== undefined && g && g[i * 4] + GROW.FADE > grow && tries < 6; tries++) i = this.sources[Math.floor(rng() * this.sources.length)];
+      if (grow !== undefined && g && g[i * 4] + GROW.FADE > grow) continue;
       const src = i * STRIDE, surf = this.cloud.surface;
       let x = this.cloud.data[src], y = this.cloud.data[src + 1], z = this.cloud.data[src + 2];
       if (bloom !== undefined && surf && this.cloud.theta0 !== undefined && surf[i * 3] >= 0) {

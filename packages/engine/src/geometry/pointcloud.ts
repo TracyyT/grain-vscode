@@ -31,6 +31,12 @@ export interface PointCloud {
   surface?: Float32Array;
   /** Start of the rose head's θ range (its outermost petal), when `surface` is set. */
   theta0?: number;
+  /**
+   * Optional growth, 4 floats per particle: (time, anchor x, y, z). While a plant grows, each
+   * particle moves from its anchor to its place as the growth clock passes its time (0..1);
+   * time < 0 marks a particle that is always in place. See animation/grow.ts.
+   */
+  grow?: Float32Array;
 }
 
 export class PointCloudBuilder {
@@ -38,6 +44,7 @@ export class PointCloudBuilder {
   readonly surface: Float32Array;
   count = 0;
   theta0?: number;
+  private growth: Float32Array | null = null;
 
   constructor(readonly capacity: number) {
     this.data = new Float32Array(capacity * STRIDE);
@@ -60,6 +67,14 @@ export class PointCloudBuilder {
     d[o + 6] = tone; d[o + 7] = material; d[o + 8] = occlusion;
   }
 
+  /** Sets the growth time and anchor of the particle pushed last (see PointCloud.grow). */
+  grow(time: number, ax: number, ay: number, az: number): void {
+    if (!this.count) return;
+    this.growth ??= new Float32Array(this.capacity * 4).fill(-1);
+    const o = (this.count - 1) * 4;
+    this.growth[o] = time; this.growth[o + 1] = ax; this.growth[o + 2] = ay; this.growth[o + 3] = az;
+  }
+
   build(): PointCloud {
     const data = this.count === this.capacity ? this.data : this.data.slice(0, this.count * STRIDE);
     let radius = 0, yMin = Infinity, yMax = -Infinity;
@@ -73,6 +88,7 @@ export class PointCloudBuilder {
     const surface = this.count === this.capacity ? this.surface : this.surface.slice(0, this.count * 3);
     const cloud: PointCloud = { data, count: this.count, bounds: { radius, yMin, yMax } };
     if (this.theta0 !== undefined) { cloud.surface = surface; cloud.theta0 = this.theta0; }
+    if (this.growth) cloud.grow = this.count === this.capacity ? this.growth : this.growth.slice(0, this.count * 4);
     return cloud;
   }
 }

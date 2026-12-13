@@ -1,4 +1,5 @@
 import { BUD } from '../animation/bloom';
+import { GROW } from '../animation/grow';
 import { HEAD_LIFT, THETA_MAX } from '../shapes/rose';
 
 /**
@@ -20,6 +21,7 @@ in float aTone;
 in float aMaterial;
 in float aOcclusion;
 in vec3 aSurf;              // rose head particles: (x, θ, grain offset); x < 0 elsewhere
+in vec4 aGrow;              // growing plants: (time, anchor); time < 0: always in place
 
 uniform mat3 uRot;
 uniform float uDist;
@@ -34,6 +36,7 @@ uniform float uWeightScale;
 uniform float uDeform;      // 1: blooming; head particles follow the deformed surface
 uniform float uBloom;       // bloom level, 0 = bud … 1 = the generated (static) rose
 uniform float uTheta0;      // outermost petal's θ
+uniform float uGrow;        // growth clock, 0 … 1 + FADE; < 0: fully grown (see animation/grow.ts)
 
 out vec4 vColor;
 out float vPointPx;
@@ -77,6 +80,12 @@ void main() {
     float rank = clamp((${f(THETA_MAX)} - t) / (${f(THETA_MAX)} - uTheta0), 0.0, 1.0);
     float open = smoothstep(0.0, 1.0, (uBloom - ${f(BUD.STAGGER)} * (1.0 - rank)) / ${f(1 - BUD.STAGGER)});
     budWeight = mix(${f(BUD.WEIGHT)}, 1.0, open);
+  }
+  if (uGrow >= 0.0 && aGrow.x >= 0.0) {
+    // rise from the anchor into place, glinting on arrival
+    float e = smoothstep(0.0, 1.0, (uGrow - aGrow.x) / ${f(GROW.FADE)});
+    pos = mix(aGrow.yzw, pos, e);
+    budWeight *= e + ${f(GROW.GLINT)} * 4.0 * e * (1.0 - e);
   }
   vec3 p = uRot * pos;
   vec3 n = uRot * nrm;

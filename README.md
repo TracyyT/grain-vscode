@@ -10,6 +10,13 @@ Grain is not a theme. It does not change your theme, colors, syntax highlighting
 settings. It only adds a transparent layer behind the text, and the rose's soft pastel
 colors are chosen to match your theme's background.
 
+Prefer another flower? Choose **Lily** under Flower in Grain's settings for a stem of oriental
+lilies: three open flowers with recurved, spotted petals and long stamens, two buds, and
+lance-shaped leaves. As it turns, the lily grows up from the ground: the stem rises,
+the leaves unfurl, the buds swell and each flower opens. It holds in full flower for a while,
+withdraws the way it came (flowers first, the stem last) and grows again, about every 27 s.
+With sprinkles on, it sheds only a few grains, fewer than the rose.
+
 > **Status: early (0.1.0).** Grain is not on the VS Code Marketplace yet. So far it has been
 > tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
 > [Which VS Code installations work](#which-vs-code-installations-work)) but not yet tested on
@@ -140,9 +147,9 @@ Each setting you leave at its default follows the chosen preset.
 |---|---|
 | General | Show the flower, Pause the animation, Pause while VS Code is in the background |
 | Size & Position | Flower size, Horizontal position, Vertical position |
-| Blooming | Auto-bloom, Cycle length, Most closed, Most open, Full-bloom hold |
+| Blooming | Auto-bloom, Cycle length, Most closed, Most open, Full-bloom hold (rose only) |
 | Sprinkles | Falling sprinkles, Amount, Size |
-| Flower | Stem (with sepals and thorns), Leaves, Leaf size, Petal veins, Petal tones, Particles, Particle size |
+| Flower | Flower (Rose or Lily), Stem and flower stalks (with the rose's sepals and thorns), Leaves, Leaf size, Petal veins, Petal tones, Particles, Particle size |
 | Colors | Opacity, Hue, Saturation, Petal / Petal edge / Leaf and stem colors (or match the theme) |
 | Motion | One turn every, Direction, Viewing angle, Frame rate |
 
@@ -156,7 +163,8 @@ Each setting you leave at its default follows the chosen preset.
 
 These figures were measured in VS Code on a Mac with 135,000 particles at 20 frames per second:
 
-- About 0.15 ms of JavaScript per frame. The blooming motion is computed on the GPU.
+- About 0.15 ms of JavaScript per frame. The blooming and growing motions are computed on the GPU.
+- The lily takes about 90 ms to build.
 - About 65 ms to build the flower when VS Code starts. The flower appears a moment after
   VS Code starts its extensions, about a second after the window opens.
 - About 12% total CPU while animating (renderer and GPU process combined), and close to 0%

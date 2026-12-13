@@ -5,7 +5,9 @@ import {
   Sprinkles, SPRINKLE_DEFAULTS, sprinkleBounds,
   BLOOM_DEFAULTS, BloomCycle, bloomBounds, bloomHeadPoint, bloomLevel, petalOpenness,
   type ParametricSurface, type Scheduler,
+  createFlower, createLily, Material, GrowCycle, GROW, flowerKind, sprinklesFor,
 } from '../src/index';
+import { _tepalForTest } from '../src/shapes/lily';
 
 describe('random', () => {
   it('is deterministic per seed and uniform in [0, 1)', () => {
@@ -191,6 +193,144 @@ describe('rose', () => {
 
   it('changes with the seed', () => {
     expect(createRose({ particles: 5000, seed: 1 }).data).not.toEqual(createRose({ particles: 5000, seed: 2 }).data);
+  });
+});
+
+describe('lily', () => {
+  it('tepal frame gives the point and its exact derivatives', () => {
+    const t = _tepalForTest();
+    const p = new Float64Array(3), pu = new Float64Array(3), pv = new Float64Array(3);
+    const q = new Float64Array(3), a = new Float64Array(3), b = new Float64Array(3);
+    const rng = mulberry32(4), h = 1e-6;
+    for (let i = 0; i < 500; i++) {
+      const u = 0.02 + 0.96 * rng(), v = -0.98 + 1.96 * rng();
+      t.frame!(u, v, p, pu, pv);
+      t.point(u, v, q);
+      for (let k = 0; k < 3; k++) expect(p[k]).toBeCloseTo(q[k], 12);
+      t.point(u + h, v, a); t.point(u - h, v, b);
+      for (let k = 0; k < 3; k++) expect(pu[k]).toBeCloseTo((a[k] - b[k]) / (2 * h), 5);
+      t.point(u, v + h, a); t.point(u, v - h, b);
+      for (let k = 0; k < 3; k++) expect(pv[k]).toBeCloseTo((a[k] - b[k]) / (2 * h), 5);
+    }
+  });
+
+  it('is deterministic, exact in count, finite and within its bounds', () => {
+    const a = createLily({ particles: 20000, seed: 5 });
+    expect(a.count).toBe(20000);
+    expect(a.data).toEqual(createLily({ particles: 20000, seed: 5 }).data);
+    expect(a.surface).toBeUndefined();          // the lily doesn't bloom
+    const { radius, yMin, yMax } = a.bounds;
+    let petals = 0;
+    for (let i = 0; i < a.count; i++) {
+      const o = i * STRIDE;
+      for (let k = 0; k < 9; k++) expect(Number.isFinite(a.data[o + k])).toBe(true);
+      expect(Math.hypot(a.data[o], a.data[o + 2])).toBeLessThanOrEqual(radius + 1e-5);
+      expect(a.data[o + 1]).toBeGreaterThanOrEqual(yMin - 1e-5);
+      expect(a.data[o + 1]).toBeLessThanOrEqual(yMax + 1e-5);
+      expect(Math.hypot(a.data[o + 3], a.data[o + 4], a.data[o + 5])).toBeCloseTo(1, 2);
+      if (a.data[o + 7] === Material.Petal) petals++;
+    }
+    expect(petals / a.count).toBeGreaterThan(0.6);
+  });
+
+  it('is about the rose\'s size, so placement works the same for both', () => {
+    const lily = createLily({ particles: 20000 }).bounds, rose = createRose({ particles: 20000 }).bounds;
+    expect(lily.radius / rose.radius).toBeGreaterThan(0.85);
+    expect(lily.radius / rose.radius).toBeLessThan(1.6);   // the lily's open flowers spread wider than the rose's head
+    expect((lily.yMax - lily.yMin) / (rose.yMax - rose.yMin)).toBeGreaterThan(0.85);
+    expect((lily.yMax - lily.yMin) / (rose.yMax - rose.yMin)).toBeLessThan(1.2);
+  });
+
+  it('without stem and leaves is all flowers and buds, and createFlower picks the kind', () => {
+    const bare = createLily({ particles: 10000, stem: false, leaves: false });
+    expect(bare.count).toBe(10000);
+    expect(createFlower({ kind: 'lily', particles: 5000, seed: 3 }).data).toEqual(createLily({ particles: 5000, seed: 3 }).data);
+    expect(createFlower({ particles: 5000, seed: 3 }).data).toEqual(createRose({ particles: 5000, seed: 3 }).data);
+  });
+});
+
+describe('lily growth', () => {
+  const cloud = createLily({ particles: 20000, seed: 2 });
+  const g = cloud.grow!;
+
+  it('gives every particle a growth time in 0..1, the last arriving at 1', () => {
+    expect(g.length).toBe(cloud.count * 4);
+    let max = 0;
+    for (let i = 0; i < cloud.count; i++) {
+      expect(g[i * 4]).toBeGreaterThanOrEqual(0);
+      expect(g[i * 4]).toBeLessThanOrEqual(1);
+      for (let k = 1; k < 4; k++) expect(Number.isFinite(g[i * 4 + k])).toBe(true);
+      max = Math.max(max, g[i * 4]);
+    }
+    expect(max).toBeCloseTo(1, 5);
+  });
+
+  it('grows from the ground up: low particles first, petals last', () => {
+    let low = 0, lowN = 0, petals = 0, petalN = 0;
+    for (let i = 0; i < cloud.count; i++) {
+      const y = cloud.data[i * STRIDE + 1];
+      if (y < cloud.bounds.yMin + 0.5) { low += g[i * 4]; lowN++; }
+      if (cloud.data[i * STRIDE + 7] === Material.Petal) { petals += g[i * 4]; petalN++; }
+    }
+    expect(low / lowN).toBeLessThan(0.25);
+    expect(petals / petalN).toBeGreaterThan(0.5);
+  });
+
+  it('opens each flower from its centre: a petal particle grows later the farther it is from its anchor', () => {
+    let near = 0, nearN = 0, far = 0, farN = 0;
+    for (let i = 0; i < cloud.count; i++) {
+      if (cloud.data[i * STRIDE + 7] !== Material.Petal) continue;
+      const d = Math.hypot(cloud.data[i * STRIDE] - g[i * 4 + 1], cloud.data[i * STRIDE + 1] - g[i * 4 + 2], cloud.data[i * STRIDE + 2] - g[i * 4 + 3]);
+      if (d < 0.2) { near += g[i * 4]; nearN++; } else if (d > 0.5) { far += g[i * 4]; farN++; }
+    }
+    expect(far / farN).toBeGreaterThan(near / nearN + 0.1);
+  });
+
+  it('the rose has no growth, and the kinds move as described', () => {
+    expect(createRose({ particles: 2000 }).grow).toBeUndefined();
+    expect(flowerKind('lily')).toMatchObject({ turns: true, blooms: false, grows: true });
+    expect(flowerKind('rose')).toMatchObject({ turns: true, blooms: true, grows: false });
+    expect(flowerKind(undefined)).toBe(flowerKind('rose'));
+    expect(sprinklesFor('lily', { amount: 2 }).amount).toBeCloseTo(0.6);   // the lily lets fall only a few
+    expect(sprinklesFor('rose', { amount: 2 }).amount).toBe(2);
+  });
+
+  it('the growth clock grows, holds, withdraws, rests and grows again, continuously', () => {
+    const c = new GrowCycle();
+    const full = 1 + GROW.FADE;
+    const at = (s: number) => { c.restart(); for (let t = 0; t < s - 1e-9; t += 0.05) c.step(0.05); return c.clock; };
+    expect(at(0)).toBe(0);
+    expect(at(GROW.SECONDS / 2)).toBeCloseTo(0.5, 2);                          // growing
+    expect(at(GROW.SECONDS * full + GROW.HOLD / 2)).toBeCloseTo(full, 5);       // holding in flower
+    expect(at(GROW.SECONDS * full + GROW.HOLD + GROW.WITHDRAW / 2)).toBeCloseTo(full / 2, 1);   // withdrawing
+    expect(at(GrowCycle.CYCLE - GROW.REST / 2)).toBe(0);                        // bare, resting
+    expect(at(GrowCycle.CYCLE + GROW.SECONDS / 2)).toBeCloseTo(0.5, 1);         // and again
+    expect(c.cycling).toBe(true);
+  });
+
+  it('finish() holds the grown plant; setting the clock holds it there', () => {
+    const c = new GrowCycle();
+    c.finish();
+    c.step(100);
+    expect(c.done).toBe(true);
+    expect(c.cycling).toBe(false);
+    c.clock = 0.4;
+    c.step(5);
+    expect(c.clock).toBeCloseTo(0.4, 6);
+    c.restart();
+    expect(c.cycling).toBe(true);
+  });
+
+  it('sprinkles fall only from parts already grown: a few while growing, more in flower', () => {
+    const count = (clock: number) => {
+      const s = new Sprinkles(cloud, { ...SPRINKLE_DEFAULTS, enabled: true }, 1);
+      for (let k = 0; k < 60; k++) s.step(0.1, 0, undefined, clock);
+      return s.count;
+    };
+    expect(count(0)).toBe(0);                                  // bare ground
+    const growing = count(0.6), grown = count(1 + GROW.FADE);
+    expect(growing).toBeGreaterThan(0);                        // off the grown leaves
+    expect(grown).toBeGreaterThan(growing);
   });
 });
 

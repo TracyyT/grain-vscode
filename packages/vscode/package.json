@@ -251,18 +251,33 @@
         "title": "Flower",
         "order": 4,
         "properties": {
+          "grain.flower": {
+            "type": "string",
+            "default": "rose",
+            "enum": [
+              "rose",
+              "lily"
+            ],
+            "enumDescriptions": [
+              "A many-petalled rose that turns slowly and can bloom from a bud.",
+              "Oriental lilies: three open flowers and two buds on a tall, leafy stem. Turns slowly as it grows up from the ground, holds, withdraws and grows again."
+            ],
+            "scope": "application",
+            "order": 0,
+            "description": "Which flower to draw."
+          },
           "grain.showStem": {
             "type": "boolean",
             "default": true,
             "scope": "application",
-            "order": 0,
+            "order": 1,
             "description": "Show the stem, sepals and thorns."
           },
           "grain.showLeaves": {
             "type": "boolean",
             "default": true,
             "scope": "application",
-            "order": 1,
+            "order": 2,
             "description": "Show the leaves."
           },
           "grain.leafSize": {
@@ -271,7 +286,7 @@
             "minimum": 60,
             "maximum": 160,
             "scope": "application",
-            "order": 2,
+            "order": 3,
             "description": "Leaf size, in % of the original leaves."
           },
           "grain.petalVeins": {
@@ -280,7 +295,7 @@
             "minimum": 0,
             "maximum": 100,
             "scope": "application",
-            "order": 3,
+            "order": 4,
             "description": "Fine veins on the petals, in % (0 = none)."
           },
           "grain.petalTones": {
@@ -289,7 +304,7 @@
             "minimum": 0,
             "maximum": 100,
             "scope": "application",
-            "order": 4,
+            "order": 5,
             "description": "Shade differences between petals, in % (0 = all the same)."
           },
           "grain.particles": {
@@ -298,7 +313,7 @@
             "minimum": 10000,
             "maximum": 300000,
             "scope": "application",
-            "order": 5,
+            "order": 6,
             "description": "Number of particles. More particles look finer and fuller."
           },
           "grain.particleSize": {
@@ -307,7 +322,7 @@
             "minimum": 0.3,
             "maximum": 1.5,
             "scope": "application",
-            "order": 6,
+            "order": 7,
             "description": "Size of each particle, in pixels."
           }
         }
