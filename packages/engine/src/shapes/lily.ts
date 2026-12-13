@@ -52,7 +52,7 @@ const SPOT_SHARE = 0.16;
  */
 const SCALE = 1.25;
 /** Size of each open flower (tepals and stamens) relative to the stem and leaves. */
-const BLOOM_SIZE = 1.18;
+const BLOOM_SIZE = 1.1;
 /** How far a stem particle rises into place while growing (model units). */
 const RISE = 0.3;
 const WIDEST = 0.65;   // w(u) is widest where u^0.65 = ½, a third of the way out
@@ -131,7 +131,7 @@ function tepalSpots(t: Tepal, seed: number): number[] {
 }
 
 /** The point on the stem's centre line at s ∈ [0,1] (0 = the top, under the terminal bud). */
-const STEM_TOP = 0.32, STEM_BOTTOM = -1.85;
+const STEM_TOP = 0.32, STEM_BOTTOM = -2.08;
 function stemCenter(s: number, out: V3, curve: number): V3 {
   out[0] = 0.035 * Math.sin(s * PI * 1.1) + curve * 0.17 * Math.sin(PI * s) * Math.min(1, s * 4);
   out[1] = STEM_TOP - (STEM_TOP - STEM_BOTTOM) * s;
@@ -142,9 +142,9 @@ const stemAt = (y: number, curve: number): V3 => stemCenter((STEM_TOP - y) / (ST
 
 /** Open flowers: where the stalk leaves the stem (height), the flower's centre, and which way it faces. */
 const FLOWERS: { from: number; center: V3; axis: V3; turn: number }[] = [
-  { from: -0.58, center: [0.52, -0.04, 0.23], axis: [0.78, 0.5, 0.38], turn: 0.3 },
-  { from: -0.36, center: [-0.48, 0.2, -0.18], axis: [-0.82, 0.48, -0.3], turn: 1.1 },
-  { from: -0.82, center: [-0.14, -0.42, 0.55], axis: [-0.12, 0.22, 1], turn: 2.2 },
+  { from: -0.58, center: [0.49, -0.04, 0.215], axis: [0.78, 0.5, 0.38], turn: 0.3 },
+  { from: -0.36, center: [-0.45, 0.2, -0.17], axis: [-0.82, 0.48, -0.3], turn: 1.1 },
+  { from: -0.82, center: [-0.13, -0.42, 0.51], axis: [-0.12, 0.22, 1], turn: 2.2 },
 ];
 /** Buds: one at the top of the stem, one on a short stalk below it. */
 const BUDS: { from: number | null; base: V3; axis: V3; length: number; radius: number }[] = [
@@ -318,7 +318,7 @@ export function createLily(options: Partial<RoseOptions> = {}): PointCloud {
     const c: V3 = [0, 0, 0];
     for (let k = 0; k < count; k++) {
       const t = k / (count - 1);                                       // 0 = lowest leaf
-      const y = -1.66 + 1.05 * t + leafLift * 2;
+      const y = -1.85 + 1.2 * t + leafLift * 2.2;
       stemCenter((STEM_TOP - y) / (STEM_TOP - STEM_BOTTOM), c, curve);
       const a = k * 2.4 + 0.6;                                         // golden-angle spiral
       const up = 0.55 + 0.25 * t;
