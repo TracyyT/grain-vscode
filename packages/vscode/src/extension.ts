@@ -6,6 +6,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { recordInstall, forgetInstall } from './installs';
 import * as patcher from './patcher';
+import { checkInstall, type InstallCheck } from './platform';
 import { openPanel } from './panel/panel';
 import { buildConfig, SETTINGS, type ToggleState, type UserSettings } from './config';
 
@@ -13,10 +14,10 @@ const PAUSED = 'grain.pausedByCommand';
 const HIDDEN = 'grain.hiddenByCommand';
 const OFFERED = 'grain.installOffered';
 
-const CONSENT_DETAIL = [
+const consentDetail = (html: string) => [
   'Grain draws behind your code by adding one line to a file inside the VS Code application:',
   '',
-  '    resources/app/out/vs/code/electron-browser/workbench/workbench.html',
+  `    ${html}`,
   '',
   'and a small script next to it. This is not an official VS Code feature.',
   '',
@@ -25,6 +26,8 @@ const CONSENT_DETAIL = [
   '• VS Code updates remove the change; Grain asks before installing it again.',
   '• Your theme, settings and files are not modified.',
 ].join('\n');
+
+const CANNOT_INSTALL = 'Grain can\'t be installed into this copy of VS Code.';
 
 let ctx: vscode.ExtensionContext;
 const appRoot = () => vscode.env.appRoot;
@@ -50,6 +53,15 @@ function safeStatus(): patcher.StatusReport | null {
   try { return patcher.status(appRoot(), stateDir()); } catch { return null; }
 }
 
+/** What kind of installation this is and whether Grain can be installed into it (no writes). */
+function installCheck(): InstallCheck | null {
+  try { return checkInstall(appRoot(), patcher.locate(appRoot()).dir); } catch { return null; }
+}
+
+function explainCannotInstall(check: InstallCheck): void {
+  void vscode.window.showWarningMessage(CANNOT_INSTALL, { modal: true, detail: check.message });
+}
+
 /** Sends the current settings to the workbench script (and a newer script after an extension update). */
 function push(): void {
   const s = safeStatus();
@@ -68,9 +80,13 @@ async function offerReload(message: string): Promise<void> {
 }
 
 async function install(): Promise<void> {
+  // explain first, before asking, if this installation cannot be changed
+  const check = installCheck();
+  if (!check) { vscode.window.showErrorMessage('Grain: this VS Code layout is not supported (workbench.html was not found).'); return; }
+  if (!check.supported) { explainCannotInstall(check); return; }
   const choice = await vscode.window.showWarningMessage(
     'Install Grain into VS Code? This modifies a file in the VS Code installation.',
-    { modal: true, detail: CONSENT_DETAIL },
+    { modal: true, detail: consentDetail(patcher.locate(appRoot()).html) },
     'Install',
   );
   if (choice !== 'Install') return;
@@ -80,9 +96,17 @@ async function install(): Promise<void> {
     if (r.changed) await offerReload('Grain is installed. Reload the window (or restart VS Code) to see it. Other open windows show it after a reload.');
     else { push(); vscode.window.showInformationMessage('Grain is already installed.'); }
   } catch (e) {
-    vscode.window.showErrorMessage(`Grain was not installed: ${(e as Error).message}`);
+    if (e instanceof patcher.PatchError && e.code === 'NOT_WRITABLE') {
+      // the folder looked writable but is not (e.g. Windows folder permissions): nothing was changed
+      explainCannotInstall({ ...check, supported: false, message: `${READ_ONLY_DETAIL}\n\n(${e.message})` });
+      return;
+    }
+    vscode.window.showErrorMessage(`Grain was not installed, and VS Code was left unchanged: ${(e as Error).message}`);
   }
 }
+
+const READ_ONLY_DETAIL = 'Grain could not write to the VS Code installation folder, so nothing was changed. '
+  + 'Grain does not ask for administrator rights or change folder permissions.';
 
 async function remove(): Promise<void> {
   try {
@@ -91,7 +115,8 @@ async function remove(): Promise<void> {
     const verified = r.pristine === true ? 'VS Code\'s files match the original release again.' : 'Could not verify against the release checksum.';
     await offerReload(`Grain was removed from VS Code. ${verified} Reload or restart to finish.`);
   } catch (e) {
-    vscode.window.showErrorMessage(`Grain could not restore VS Code's files: ${(e as Error).message}`);
+    const hint = e instanceof patcher.PatchError && e.code === 'BUSY' ? '' : ' To restore them by hand, see "Removing Grain manually" in Grain\'s README.';
+    vscode.window.showErrorMessage(`Grain could not restore VS Code's files: ${(e as Error).message}${hint}`);
   }
 }
 
@@ -106,7 +131,12 @@ function status(): void {
   }[s.status];
   const t = toggles();
   const extra = [t.hiddenByCommand && 'hidden', t.pausedByCommand && 'paused'].filter(Boolean).join(', ');
-  vscode.window.showInformationMessage(`Grain: ${label}${extra ? ` (${extra})` : ''}. VS Code ${s.version}, workbench.html ${s.pristine ? 'original' : 'modified'}.`);
+  const check = installCheck();
+  const where = check ? ` This VS Code copy is ${check.label}${check.supported ? '' : ', so Grain can\'t be installed into it'}.` : '';
+  const msg = `Grain: ${label}${extra ? ` (${extra})` : ''}. VS Code ${s.version}, workbench.html ${s.pristine ? 'original' : 'modified'}.${where}`;
+  if (check && !check.supported && s.status !== 'applied') {
+    vscode.window.showInformationMessage(msg, 'Why?').then((c) => { if (c) explainCannotInstall(check); });
+  } else vscode.window.showInformationMessage(msg);
 }
 
 async function toggle(key: string, on: string, off: string): Promise<void> {
@@ -148,8 +178,14 @@ export function activate(context: vscode.ExtensionContext): void {
       .then((c) => { if (c === 'Install…') void install(); });
   } else if (s?.status === 'not-applied' && !context.globalState.get(OFFERED)) {
     context.globalState.update(OFFERED, true);
-    vscode.window.showInformationMessage('Grain draws a particle flower behind your code. This needs a one-time, reversible change to VS Code.', 'Install…', 'Not now')
-      .then((c) => { if (c === 'Install…') void install(); });
+    const check = installCheck();
+    if (check && !check.supported) {
+      vscode.window.showInformationMessage(`Grain draws a particle flower behind your code, but ${CANNOT_INSTALL.charAt(0).toLowerCase()}${CANNOT_INSTALL.slice(1)}`, 'Why?')
+        .then((c) => { if (c) explainCannotInstall(check); });
+    } else {
+      vscode.window.showInformationMessage('Grain draws a particle flower behind your code. This needs a one-time, reversible change to VS Code.', 'Install…', 'Not now')
+        .then((c) => { if (c === 'Install…') void install(); });
+    }
   }
 }
 

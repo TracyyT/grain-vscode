@@ -99,6 +99,34 @@ describe('patcher', () => {
     }
   });
 
+  it.skipIf(process.getuid?.() === 0)('refuses when only workbench.html is read-only, leaving no test file behind', () => {
+    const f = fixture();
+    const before = fs.readFileSync(f.file);
+    fs.chmodSync(f.file, 0o444);
+    try {
+      expect(code(() => patcher.apply(f.appRoot, f.stateDir, FILES))).toBe('NOT_WRITABLE');
+      expect(fs.readFileSync(f.file)).toEqual(before);
+      expect(fs.readdirSync(path.dirname(f.file)).sort()).toEqual(['workbench.html']);
+    } finally {
+      fs.chmodSync(f.file, 0o644);
+    }
+  });
+
+  it.skipIf(process.getuid?.() === 0)('leaves VS Code unchanged if writing Grain\'s files fails part-way', () => {
+    const f = fixture();
+    const before = fs.readFileSync(f.file);
+    fs.mkdirSync(f.grainDir);
+    fs.chmodSync(f.grainDir, 0o555);   // the folder exists but cannot be written
+    try {
+      expect(code(() => patcher.apply(f.appRoot, f.stateDir, FILES))).toBe('NOT_WRITABLE');
+      expect(fs.readFileSync(f.file)).toEqual(before);
+      expect(fs.readdirSync(f.grainDir)).toEqual([]);
+      expect(patcher.status(f.appRoot, f.stateDir).status).toBe('not-applied');
+    } finally {
+      fs.chmodSync(f.grainDir, 0o755);
+    }
+  });
+
   it('reports an unknown layout as unsupported', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'grain-test-'));
     expect(code(() => patcher.status(root, path.join(root, 's')))).toBe('UNSUPPORTED');

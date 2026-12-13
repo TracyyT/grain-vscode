@@ -97,10 +97,28 @@ results.notes.push(`install offer shown this run: ${results.baselineNotification
 await clearToasts(s.page);
 const baselineEditor = await editorShot(s.page, 'baseline-editor-dark');
 
+// A copy of VS Code the user cannot write to (like Program Files on Windows or /usr on Linux):
+// Grain explains why before asking for anything, and changes nothing.
+const htmlFile = path.join(WORKBENCH_DIR, 'workbench.html');
+const htmlBefore = fs.readFileSync(htmlFile);
+fs.chmodSync(htmlFile, 0o444); fs.chmodSync(WORKBENCH_DIR, 0o555);
+try {
+  await command(s.page, 'Grain: Install into VS Code');
+  await s.page.waitForSelector('.monaco-dialog-box', { timeout: 10_000 });
+  results.readOnlyText = await s.page.$eval('.monaco-dialog-box', (e) => e.innerText);
+  await s.page.keyboard.press('Escape');
+  await sleep(500);
+} finally {
+  fs.chmodSync(WORKBENCH_DIR, 0o755); fs.chmodSync(htmlFile, 0o644);
+}
+check('read-only VS Code: explains why it can\'t install, without asking for consent', /can't be installed/.test(results.readOnlyText) && /administrator rights/.test(results.readOnlyText) && !/corrupt/i.test(results.readOnlyText), results.readOnlyText);
+check('read-only VS Code: nothing changed', fs.readFileSync(htmlFile).equals(htmlBefore) && !fs.existsSync(path.join(WORKBENCH_DIR, 'grain')) && patchStatus(APP_ROOT, STATE_DIR).status === 'not-applied');
+
 await command(s.page, 'Grain: Install into VS Code');
 await s.page.waitForSelector('.monaco-dialog-box', { timeout: 10_000 });
 results.consentText = await s.page.$eval('.monaco-dialog-box', (e) => e.innerText);
 check('consent dialog explains the change and the integrity warning', /installation/i.test(results.consentText) && /corrupt/i.test(results.consentText) && /Remove from VS Code/.test(results.consentText));
+check('consent dialog shows the real path of the file it changes', results.consentText.includes(htmlFile), htmlFile);
 await s.page.click('.monaco-dialog-box .monaco-button:has-text("Install")');
 await sleep(1500);
 const st1 = patchStatus(APP_ROOT, STATE_DIR);
