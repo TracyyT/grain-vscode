@@ -11,7 +11,9 @@ settings. It only adds a transparent layer behind the text, and the rose's soft 
 colors are chosen to match your theme's background.
 
 > **Status: early (0.1.0).** Grain is not on the VS Code Marketplace yet. So far it has been
-> tested only with VS Code 1.149 on macOS.
+> tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
+> [Which VS Code installations work](#which-vs-code-installations-work)) but not yet tested on
+> real machines.
 
 ## Before you install: what Grain changes
 
@@ -21,6 +23,9 @@ adds **one line** to a file inside the VS Code application:
 ```
 resources/app/out/vs/code/electron-browser/workbench/workbench.html
 ```
+
+(On macOS this is inside `Visual Studio Code.app/Contents/Resources/app/`. The install dialog
+shows the full path on your computer.)
 
 It also puts a small script and a settings file in a `grain/` folder next to that file.
 
@@ -37,7 +42,8 @@ It also puts a small script and a settings file in a `grain/` folder next to tha
   [`packages/vscode/src/inject/main.ts`](packages/vscode/src/inject/main.ts).
 - **It removes itself cleanly.** If anything goes wrong, Grain takes itself out of the page
   and the editor looks exactly as VS Code drew it. When the extension is disabled or
-  uninstalled, the script draws nothing.
+  uninstalled, the script draws nothing. Disabling leaves the line in VS Code's file, though:
+  to take Grain out completely, run **Remove** before disabling the extension.
 
 - **Uninstalling cleans up too.** If you uninstall the extension without running Remove
   first, Grain restores VS Code's file by itself the next time VS Code starts. VS Code may
@@ -45,6 +51,38 @@ It also puts a small script and a settings file in a `grain/` folder next to tha
 
 If you are unsure, try Grain first in a separate copy of VS Code, run with its own
 `--user-data-dir` and `--extensions-dir`.
+
+### Which VS Code installations work
+
+Grain only installs into a copy of VS Code that your own user account can change. It never
+asks for administrator rights and never changes folder permissions. If it can't install, it
+says why before asking for anything.
+
+| Platform | Works | Doesn't work |
+|---|---|---|
+| macOS | VS Code in Applications (or anywhere you can write) | An app still running from Downloads (move it to Applications first), or a copy only an administrator can change |
+| Windows | The **User** installer (VS Code in your user folder) | The **System** installer (VS Code in Program Files) |
+| Linux | The **.tar.gz** download, unpacked in your home folder | **.deb** / **.rpm** packages (installed system-wide), **Snap** and **Flatpak** (read-only by design) |
+
+Remote windows (SSH, WSL, containers) work: Grain runs on your own computer, where the
+window is drawn.
+
+### Removing Grain manually
+
+If VS Code won't start or **Remove** fails, you can undo Grain by hand. Either reinstall
+VS Code, or:
+
+1. Quit VS Code.
+2. In the folder that holds `workbench.html` (see above), replace `workbench.html` with the
+   copy in `grain/workbench.html.orig`. A second copy is in Grain's storage folder, named
+   `workbench.<commit>.html`:
+   - macOS: `~/Library/Application Support/Code/User/globalStorage/grain-dev.grain/`
+   - Windows: `%APPDATA%\Code\User\globalStorage\grain-dev.grain\`
+   - Linux: `~/.config/Code/User/globalStorage/grain-dev.grain/`
+3. Delete the `grain` folder next to `workbench.html`.
+
+Instead of step 2, you can also delete the one line in `workbench.html` that starts with
+`<!-- grain:begin -->`.
 
 ## Install
 

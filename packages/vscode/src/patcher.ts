@@ -21,7 +21,7 @@ const hex = (buf: Buffer) => sha256(buf).toString('hex');
 /** product.json stores base64 sha256 without padding. */
 export const productDigest = (buf: Buffer) => sha256(buf).toString('base64').replace(/=+$/, '');
 
-export type PatchErrorCode = 'UNSUPPORTED' | 'NOT_PRISTINE' | 'NOT_WRITABLE' | 'BACKUP_FAILED' | 'BAD_FILE' | 'VERIFY_FAILED' | 'RESTORE_AMBIGUOUS' | 'NOT_APPLIED';
+export type PatchErrorCode = 'UNSUPPORTED' | 'NOT_PRISTINE' | 'NOT_WRITABLE' | 'BUSY' | 'BACKUP_FAILED' | 'BAD_FILE' | 'VERIFY_FAILED' | 'RESTORE_AMBIGUOUS' | 'NOT_APPLIED';
 export class PatchError extends Error {
   readonly code: PatchErrorCode;
   constructor(code: PatchErrorCode, message: string) { super(message); this.code = code; }
@@ -46,19 +46,41 @@ function expectedChecksum(loc: Location) {
   return { checksum: p.checksums?.[loc.rel.replace(/^out\//, '')], version: p.version, commit: p.commit };
 }
 
-function writeAtomic(file: string, data: string | Buffer): void {
-  const tmp = `${file}.grain-tmp-${process.pid}`;
-  fs.writeFileSync(tmp, data);
-  fs.renameSync(tmp, file);
+const errno = (e: unknown) => (e as NodeJS.ErrnoException)?.code ?? '';
+const sleepSync = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/**
+ * Runs a file operation, retrying for about a second while the file is briefly locked (on Windows,
+ * antivirus and search indexing open new files for a moment). Permission errors become
+ * NOT_WRITABLE and lasting locks BUSY, with a plain message.
+ */
+function fileOp<T>(what: string, fn: () => T): T {
+  for (let attempt = 0; ; attempt++) {
+    try { return fn(); } catch (e) {
+      const code = errno(e);
+      const locked = code === 'EBUSY' || (process.platform === 'win32' && (code === 'EPERM' || code === 'EACCES'));
+      if (locked && attempt < 8) { sleepSync(125); continue; }
+      if (code === 'EBUSY') throw new PatchError('BUSY', `${what}: a file is in use by another program (for example antivirus). Try again in a moment.`);
+      if (code === 'EPERM' || code === 'EACCES' || code === 'EROFS') throw new PatchError('NOT_WRITABLE', `${what}: VS Code's installation folder cannot be written (${code}).`);
+      throw e;
+    }
+  }
 }
 
+function writeAtomic(file: string, data: string | Buffer): void {
+  const tmp = `${file}.grain-tmp-${process.pid}`;
+  fileOp('Writing a file', () => fs.writeFileSync(tmp, data));
+  try { fileOp('Replacing a file', () => fs.renameSync(tmp, file)); } catch (e) { fs.rmSync(tmp, { force: true }); throw e; }
+}
+
+/**
+ * Confirms the installation folder can really be written by creating and deleting a small test
+ * file (folder permission checks alone are unreliable on Windows). Only called after consent.
+ */
 function checkWritable(loc: Location): void {
-  try {
-    fs.accessSync(loc.dir, fs.constants.W_OK);
-    fs.accessSync(loc.html, fs.constants.W_OK);
-  } catch (e) {
-    throw new PatchError('NOT_WRITABLE', `VS Code's installation folder is not writable (${(e as NodeJS.ErrnoException).code}): ${loc.dir}`);
-  }
+  const probe = path.join(loc.dir, `.grain-write-test-${process.pid}`);
+  fileOp('Checking the VS Code folder', () => { fs.writeFileSync(probe, ''); fs.rmSync(probe, { force: true }); });
+  fileOp('Checking workbench.html', () => fs.closeSync(fs.openSync(loc.html, 'r+')));
 }
 
 export interface PatchState {
@@ -129,17 +151,25 @@ export function apply(appRoot: string, stateDir: string, files: Partial<Record<P
   fs.writeFileSync(backupPath, original);
   if (hex(fs.readFileSync(backupPath)) !== hex(original)) throw new PatchError('BACKUP_FAILED', 'Backup verification failed.');
 
-  // 2. payload directory
-  fs.mkdirSync(loc.grainDir, { recursive: true });
-  for (const [name, data] of Object.entries(files)) if (data !== undefined) fs.writeFileSync(path.join(loc.grainDir, name), data);
-  fs.writeFileSync(path.join(loc.grainDir, 'workbench.html.orig'), original);
-
-  // 3. the one-line patch
   const patched = Buffer.from(text.slice(0, idx) + PATCH_LINE + text.slice(idx), 'utf8');
   const st: PatchState = { applied: true, version, commit, html: loc.html, originalSha256: hex(original), patchedSha256: hex(patched), backupPath, appliedAt: new Date().toISOString() };
+  const hadGrainDir = fs.existsSync(loc.grainDir);
+  try {
+    // 2. payload directory
+    fileOp('Creating Grain\'s folder', () => fs.mkdirSync(loc.grainDir, { recursive: true }));
+    for (const [name, data] of Object.entries(files)) if (data !== undefined) fileOp(`Writing ${name}`, () => fs.writeFileSync(path.join(loc.grainDir, name), data));
+    fileOp('Writing the backup copy', () => fs.writeFileSync(path.join(loc.grainDir, 'workbench.html.orig'), original));
+
+    // 3. the one-line patch
+    writeAtomic(loc.html, patched);
+    if (hex(fs.readFileSync(loc.html)) !== st.patchedSha256) throw new PatchError('VERIFY_FAILED', 'Patched file verification failed.');
+  } catch (e) {
+    // leave VS Code exactly as it was
+    try { if (!fs.readFileSync(loc.html).equals(original)) writeAtomic(loc.html, original); } catch { /* reported below */ }
+    if (!hadGrainDir) try { fs.rmSync(loc.grainDir, { recursive: true, force: true }); } catch { /* best effort */ }
+    throw e;
+  }
   fs.writeFileSync(stateFile(stateDir), JSON.stringify(st, null, 2));
-  writeAtomic(loc.html, patched);
-  if (hex(fs.readFileSync(loc.html)) !== st.patchedSha256) throw new PatchError('VERIFY_FAILED', 'Patched file verification failed.');
   return { changed: true, ...st };
 }
 
@@ -172,7 +202,7 @@ export function restore(appRoot: string, stateDir: string): RestoreResult {
   }
   if (fs.existsSync(loc.grainDir)) {
     checkWritable(loc);
-    fs.rmSync(loc.grainDir, { recursive: true, force: true });
+    fileOp('Removing Grain\'s folder', () => fs.rmSync(loc.grainDir, { recursive: true, force: true }));
     result.grainDirRemoved = true;
   }
   result.pristine = checksum ? productDigest(fs.readFileSync(loc.html)) === checksum : undefined;
