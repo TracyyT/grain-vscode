@@ -1,10 +1,9 @@
 /*!
  * Grain settings panel (runs inside a VS Code webview). Shows Grain's settings as sliders,
- * switches and color pickers with a live preview of the flower, and asks the extension to
- * save each change to the user's VS Code settings. No network requests; no innerHTML.
+ * switches and color pickers, and asks the extension to save each change to the user's VS Code
+ * settings; the flower in the editors next to the panel shows the result. No network requests; no innerHTML.
  */
-import { GrainView } from '@grain/engine';
-import { buildConfig, type SettingKey } from '../config';
+import type { SettingKey } from '../config';
 import { SECTIONS, REBUILDS, type Control, type PanelMessage, type PanelState } from './spec';
 
 declare function acquireVsCodeApi(): { postMessage(m: PanelMessage): void };
@@ -12,7 +11,7 @@ const vscode = acquireVsCodeApi();
 const send = (m: PanelMessage) => vscode.postMessage(m);
 
 let state: PanelState | null = null;
-/** Values being dragged: shown and previewed before the extension confirms them. */
+/** Values being changed: shown before the extension confirms them. */
 const pending = new Map<SettingKey, unknown>();
 const updaters: (() => void)[] = [];
 
@@ -21,7 +20,6 @@ function value(key: SettingKey): unknown {
   if (pending.has(key)) return pending.get(key);
   return state && key in state.values ? state.values[key] : state?.defaults[key];
 }
-const effective = () => Object.fromEntries(Object.keys(state?.defaults ?? {}).map((k) => [k, value(k as SettingKey)]));
 
 // ------------------------------------------------------------------ elements
 
@@ -133,7 +131,7 @@ function toHex6(css: string): string {
 
 const controls = el('div', { className: 'controls' });
 const banner = el('div', { className: 'banner', hidden: true },
-  'Grain is not installed into VS Code yet, so the flower only shows in this preview. ');
+  'Grain is not installed into VS Code yet, so changes here won\'t show in your editors. ');
 const installBtn = el('button', { type: 'button', textContent: 'Install…' });
 installBtn.addEventListener('click', () => send({ type: 'install' }));
 banner.append(installBtn);
@@ -156,13 +154,9 @@ const allSettings = el('button', { type: 'button', className: 'link', textConten
 allSettings.addEventListener('click', () => send({ type: 'openSettings' }));
 footer.append(resetAll, allSettings);
 
-const previewHost = el('div', { className: 'preview' });
-const previewNote = el('p', { className: 'note preview-note', textContent: 'Preview. The flower in your editors updates as you change settings.' });
-const side = el('aside', {}, previewNote, previewHost);
-
 document.body.append(el('main', {},
   el('header', {}, el('h1', { textContent: 'Grain' }), presetRow, presetNote, banner),
-  el('div', { className: 'columns' }, el('div', { className: 'left' }, controls, footer), side)));
+  controls, footer));
 
 /** Where the flower sits in the editor area: a small sketch that follows the size and position sliders. */
 function layoutDiagram(): HTMLElement {
@@ -178,56 +172,11 @@ function layoutDiagram(): HTMLElement {
   return el('div', { className: 'row diagram' }, area);
 }
 
-// ------------------------------------------------------------------ preview
-
-let view: GrainView | null = null;
-let previewKey = '';
-let previewTimer = 0;
-
-/**
- * Fits the whole flower (head, stem and sprinkles) into the preview box. The flower is about
- * 3.4 head radii tall and, with sprinkles, 3.2 wide; `size` is the head's diameter as a share of
- * the box's shorter side.
- */
-function previewPlacement() {
-  const w = previewHost.clientWidth || 320, h = previewHost.clientHeight || 420;
-  const unit = Math.min(0.27 * h, 0.29 * w);          // px per head radius
-  return { x: 0.5, y: 0.3, size: (2 * unit) / Math.min(w, h) };
-}
-new ResizeObserver(() => view?.setOptions({ placement: previewPlacement() })).observe(previewHost);
-
-const themeBackground = () => getComputedStyle(document.body).getPropertyValue('--vscode-editor-background').trim() || '#1e1e1e';
-
-function updatePreview(): void {
-  if (!state) return;
-  const o = buildConfig(effective(), { pausedByCommand: false, hiddenByCommand: false }).options;
-  const options = { ...o, placement: previewPlacement(), theme: { background: themeBackground() } };
-  const key = JSON.stringify(o.shape);
-  try {
-    if (!view) view = new GrainView(previewHost, options);
-    else if (key === previewKey) view.setOptions(options);
-    else {
-      // rebuilding the particles takes a moment: wait until the slider rests
-      clearTimeout(previewTimer);
-      previewTimer = window.setTimeout(() => view?.setOptions(options), 200);
-    }
-    previewKey = key;
-    view.pause(!!value('paused'));
-  } catch (e) {
-    previewNote.textContent = `The preview needs WebGL2, which is not available here (${(e as Error).message}).`;
-  }
-}
-
-// VS Code changes the body's theme class and CSS variables when the color theme changes
-new MutationObserver(() => view?.setOptions({ theme: { background: themeBackground() } }))
-  .observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
-
 // ------------------------------------------------------------------ state
 
 function refresh(): void {
   if (!state) return;
   for (const u of updaters) u();
-  updatePreview();
 }
 
 function renderPresets(): void {
