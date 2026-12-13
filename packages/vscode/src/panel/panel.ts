@@ -1,5 +1,5 @@
-// The Grain settings panel: a webview beside the editor with sliders, switches and a live
-// preview. Every change is saved to the user's VS Code settings (the same settings the
+// The Grain settings panel: a webview beside the editor with sliders and switches; the flower
+// in the editor next to it shows each change. Every change is saved to the user's VS Code settings (the same settings the
 // Settings screen shows), so the two always agree.
 import * as vscode from 'vscode';
 import * as crypto from 'node:crypto';
@@ -88,7 +88,7 @@ function html(webview: vscode.Webview, script: vscode.Uri): string {
 const CSS = `
 :root { color-scheme: light dark; }
 body { margin: 0; padding: 0; color: var(--vscode-foreground); background: var(--vscode-editor-background); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
-main { max-width: 980px; margin: 0 auto; padding: 20px 24px 40px; }
+main { max-width: 760px; margin: 0 auto; padding: 20px 24px 40px; }
 h1 { font-size: 1.6em; font-weight: 600; margin: 0 0 12px; }
 h2 { font-size: 0.85em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--vscode-descriptionForeground); margin: 0 0 10px; }
 .note { color: var(--vscode-descriptionForeground); margin: 8px 0 0; line-height: 1.4; }
@@ -100,11 +100,7 @@ button { font: inherit; cursor: pointer; border-radius: 4px; }
 .banner { margin-top: 14px; padding: 10px 12px; border-radius: 4px; background: var(--vscode-inputValidation-infoBackground, var(--vscode-editorWidget-background)); border: 1px solid var(--vscode-inputValidation-infoBorder, var(--vscode-widget-border, transparent)); }
 .banner button, .footer .secondary { padding: 4px 12px; border: none; background: var(--vscode-button-background); color: var(--vscode-button-foreground); margin-left: 6px; }
 .footer .secondary { margin-left: 0; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
-.columns { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; margin-top: 22px; align-items: start; }
-@media (max-width: 760px) { .columns { grid-template-columns: 1fr; } aside { order: -1; } }
-aside { position: sticky; top: 0; z-index: 1; padding: 16px 0 8px; margin-top: -16px; background: var(--vscode-editor-background); }
-.preview-note { margin: 0 0 8px; }
-.preview { position: relative; height: 380px; border-radius: 6px; overflow: hidden; border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent)); background: var(--vscode-editor-background); }
+.controls { margin-top: 22px; }
 section { padding: 14px 16px 6px; margin-bottom: 14px; border-radius: 6px; background: var(--vscode-editorWidget-background, transparent); border: 1px solid var(--vscode-widget-border, transparent); }
 section.off .row:not(:first-of-type) { opacity: .5; }
 .row { display: flex; align-items: center; gap: 10px; min-height: 30px; margin-bottom: 8px; }

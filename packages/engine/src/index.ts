@@ -1,5 +1,5 @@
 export { GrainView, DEFAULTS, DEFAULT_LIGHT, densityCompensation, resolvePalette, type GrainOptions, type GrainStats, type DeepPartial } from './view';
-export { createRose, rosePoint, ROSE_DEFAULTS, THETA_MAX, HEAD_LIFT, type RoseOptions } from './shapes/rose';
+export { createRose, rosePoint, roseFrame, ROSE_DEFAULTS, THETA_MAX, HEAD_LIFT, type RoseOptions } from './shapes/rose';
 export { leafSurface, type LeafOptions } from './geometry/leaf';
 export { sampleSurface, areaElement, type ParametricSurface, type SurfaceSample } from './geometry/surface';
 export { PointCloudBuilder, STRIDE, Material, type PointCloud, type Bounds } from './geometry/pointcloud';
