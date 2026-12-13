@@ -49,6 +49,8 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
 
   const stats = {
     frames: 0, fps: 0, frameMs: 0, bloom: 1, hosts: 0, visibleHosts: 0, particles: 0, generateMs: 0,
+    /** Startup timeline, in ms since the window started loading. */
+    startup: { script: Math.round(performance.now()), config: 0, configWritten: 0, mounted: 0, generated: 0, firstFrame: 0, configPolls: 0 },
     box: { w: 0, h: 0, dpr: 0 }, darkTheme: null as boolean | null, configSource: 'waiting', configReads: 0, errors: [] as string[],
   };
   const hosts = new Map<Element, Host>();
@@ -89,17 +91,25 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
     configText = text;
     config = parsed;
     stats.configSource = 'grain-config.json';
+    stats.startup.config ||= Math.round(performance.now());
+    stats.startup.configWritten ||= Math.round(parsed.writtenAt - PAGE_START);
     applyConfig();
   }
 
-  /** Polls the settings file: every second at startup, then every 2 s while the window is visible. */
+  /**
+   * Polls the settings file. At startup, until the extension has confirmed it is running here:
+   * every 250 ms for the first 15 s (so the flower appears soon after the extension starts), then
+   * every second up to 2 minutes. After that, every 2 s while the window is visible.
+   */
   function poll(): void {
     if (disposed) return;
     const startup = !config && performance.now() < 120_000;
+    const soon = !config && performance.now() < 15_000;
+    if (!config) stats.startup.configPolls++;
     if (startup || document.visibilityState === 'visible') {
       readConfig().then(() => { if (config?.enabled && !mounted) applyConfig(); }).catch(fail);
     }
-    pollTimer = window.setTimeout(poll, startup ? 1000 : 2000);
+    pollTimer = window.setTimeout(poll, soon ? 250 : startup ? 1000 : 2000);
   }
 
   function applyConfig(): void {
@@ -111,6 +121,7 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
       const t0 = performance.now();
       cloud = createRose(c.options.shape);
       stats.generateMs = Math.round(performance.now() - t0);
+      stats.startup.generated ||= Math.round(performance.now());
       stats.particles = cloud.count;
       cloudKey = key;
       openBounds = null;
@@ -281,6 +292,7 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
       });
     }
     stats.visibleHosts = shown;
+    if (shown && !stats.startup.firstFrame) stats.startup.firstFrame = Math.round(performance.now());
     stats.box = { w: Math.round(box.w), h: Math.round(box.h), dpr: dprUsed };
     const ms = performance.now() - t0;
     stats.frameMs = stats.frameMs ? stats.frameMs * 0.95 + ms * 0.05 : ms;
@@ -311,6 +323,7 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
     const wb = document.querySelector('.monaco-workbench');
     if (!part || !wb) return false;   // workbench not ready yet; the next config read retries
     mounted = true;
+    stats.startup.mounted ||= Math.round(performance.now());
     const style = document.createElement('style');
     style.id = STYLE_ID;
     // Only the duplicate background layer of editors that contain a Grain canvas becomes transparent;

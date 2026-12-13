@@ -178,7 +178,7 @@ await session(async (cdp) => {
 apply(APP_ROOT, STATE, { 'grain-inject.js': fs.readFileSync(path.join(EXT, 'dist', 'grain-inject.js')), 'grain-config.json': '{}' });
 await session(async (cdp) => {
   for (let i = 0; i < 80 && !(await cdp.eval('!!(window.__grain && window.__grain.stats.frames > 5)')); i++) await sleep(250);
-  results.behaviour.startup = await cdp.eval(`({ particles: window.__grain.stats.particles, generateMs: window.__grain.stats.generateMs, hosts: window.__grain.stats.hosts, box: window.__grain.stats.box })`);
+  results.behaviour.startup = await cdp.eval(`({ timeline: window.__grain.stats.startup, particles: window.__grain.stats.particles, generateMs: window.__grain.stats.generateMs, hosts: window.__grain.stats.hosts, box: window.__grain.stats.box })`);
   results.with.push(await measure(cdp, 'Grain 135k @20fps: idle'));
   blurVsCode(); await sleep(2500);
   const b = await measure(cdp, 'Grain 135k: window unfocused', { seconds: 8 });

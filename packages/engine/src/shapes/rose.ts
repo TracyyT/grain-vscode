@@ -42,6 +42,33 @@ export function rosePoint(x: number, theta: number, out: Float64Array | Float32A
   out[o + 2] = r * Math.cos(theta);
 }
 
+/**
+ * `rosePoint` (lean = 1) together with its exact partial derivatives ∂P/∂x and ∂P/∂θ, in one
+ * evaluation. Within a petal every term is smooth; mod(3.6θ, 2π) has slope 3.6 there.
+ */
+export function roseFrame(x: number, theta: number, p: Float64Array, px: Float64Array, pt: Float64Array): void {
+  const phi = (PI / 2) * Math.exp(-theta / (8 * PI));
+  const dphi = -phi / (8 * PI);
+  const m = 1 - mod(3.6 * theta, TAU) / PI, dm = -3.6 / PI;
+  const q = 1.25 * m * m - 0.25, dq = 2.5 * m * dm;
+  const X = 1 - 0.5 * q * q, dX = -q * dq;
+  const k = 1.27689 * x - 1;
+  const sp = Math.sin(phi), cp = Math.cos(phi);
+  const g = 1.95653 * x * x * k * k;                                   // y = g·sin φ
+  const y = g * sp;
+  const yx = 1.95653 * (2 * x * k * k + 2 * 1.27689 * x * x * k) * sp;
+  const yt = g * cp * dphi;
+  const a = x * sp + y * cp, b = x * cp - y * sp;                       // r = X·a, h = X·b
+  const r = X * a;
+  const rx = X * (sp + yx * cp), hx = X * (cp - yx * sp);
+  const rt = dX * a + X * (x * cp * dphi + yt * cp - y * sp * dphi);
+  const ht = dX * b + X * (-x * sp * dphi - yt * sp - y * cp * dphi);
+  const st = Math.sin(theta), ct = Math.cos(theta);
+  p[0] = r * st; p[1] = X * b; p[2] = r * ct;
+  px[0] = rx * st; px[1] = hx; px[2] = rx * ct;
+  pt[0] = rt * st + r * ct; pt[1] = ht; pt[2] = rt * ct - r * st;
+}
+
 /** Index of the petal containing θ (each petal spans 2π/3.6 of θ). */
 export const petalIndex = (theta: number) => Math.floor((3.6 * theta) / TAU);
 
@@ -101,6 +128,7 @@ function headSurface(theta0: number): ParametricSurface {
     u: [0, 1],
     v: [theta0, THETA_MAX],
     point(x, t, out) { rosePoint(x, t, out); out[1] += HEAD_LIFT; },
+    frame(x, t, p, px, pt) { roseFrame(x, t, p, px, pt); p[1] += HEAD_LIFT; },
     patch: (_x, t) => petalIndex(t),
   };
 }

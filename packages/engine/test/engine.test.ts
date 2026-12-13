@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   color, createRose, FrameLoop, gaussian, layoutScene, MaskField, mulberry32, readability,
-  rotationYawPitch, rosePoint, sampleSurface, STRIDE, themePalette, transform, THETA_MAX,
+  rotationYawPitch, rosePoint, roseFrame, sampleSurface, STRIDE, themePalette, transform, THETA_MAX,
   Sprinkles, SPRINKLE_DEFAULTS, sprinkleBounds,
   BLOOM_DEFAULTS, BloomCycle, bloomBounds, bloomHeadPoint, bloomLevel, petalOpenness,
   type ParametricSurface, type Scheduler,
@@ -122,9 +122,48 @@ describe('surface sampling', () => {
     expect(n).toBe(20000);
     for (const b of bins) expect(b / 20000).toBeCloseTo(0.25, 1);
   });
+
+  it('is uniform by area for small sample counts too (single bound)', () => {
+    const s: ParametricSurface = { u: [0, 1], v: [0, 1], point: (u, v, o) => { o[0] = u * u; o[1] = v; o[2] = 0; } };
+    const bins = new Array(4).fill(0);
+    const n = sampleSurface(s, 4000, mulberry32(5), (smp) => { bins[Math.min(3, Math.floor(smp.p[0] * 4))]++; });
+    expect(n).toBe(4000);
+    for (const b of bins) expect(b / 4000).toBeCloseTo(0.25, 1);
+  });
+
+  it('uses exact derivatives when the surface provides them, with the same result', () => {
+    // the same surface with and without `frame`: identical area weighting, so the same spread
+    const point = (u: number, v: number, o: Float64Array) => { o[0] = u * u; o[1] = v; o[2] = 0; };
+    const exact: ParametricSurface = { u: [0, 1], v: [0, 1], point,
+      frame: (u, v, p, pu, pv) => { point(u, v, p); pu[0] = 2 * u; pu[1] = 0; pu[2] = 0; pv[0] = 0; pv[1] = 1; pv[2] = 0; } };
+    const bins = new Array(4).fill(0);
+    sampleSurface(exact, 20000, mulberry32(3), (smp) => {
+      expect(smp.p[1]).toBeCloseTo(smp.v, 12);
+      bins[Math.min(3, Math.floor(smp.p[0] * 4))]++;
+    });
+    for (const b of bins) expect(b / 20000).toBeCloseTo(0.25, 1);
+  });
 });
 
 describe('rose', () => {
+  it('roseFrame gives the rose point and its exact derivatives', () => {
+    const p = new Float64Array(3), px = new Float64Array(3), pt = new Float64Array(3);
+    const q = new Float64Array(3), a = new Float64Array(3), b = new Float64Array(3);
+    const rng = mulberry32(11), h = 1e-6;
+    for (let i = 0; i < 500; i++) {
+      const x = 0.02 + 0.96 * rng();
+      // the middle of a petal, away from the seams where the outline restarts
+      const t = (2 * Math.PI * (Math.floor(rng() * 50) - 4 + 0.1 + 0.8 * rng())) / 3.6;
+      roseFrame(x, t, p, px, pt);
+      rosePoint(x, t, q);
+      for (let k = 0; k < 3; k++) expect(p[k]).toBeCloseTo(q[k], 12);
+      rosePoint(x + h, t, a); rosePoint(x - h, t, b);
+      for (let k = 0; k < 3; k++) expect(px[k]).toBeCloseTo((a[k] - b[k]) / (2 * h), 5);
+      rosePoint(x, t + h, a); rosePoint(x, t - h, b);
+      for (let k = 0; k < 3; k++) expect(pt[k]).toBeCloseTo((a[k] - b[k]) / (2 * h), 5);
+    }
+  });
+
   it('evaluates Nylander\'s surface to finite points', () => {
     const out = [0, 0, 0];
     for (let i = 0; i <= 100; i++) {
