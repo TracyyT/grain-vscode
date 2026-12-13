@@ -117,22 +117,34 @@ All commands are under **Grain** in the Command Palette.
 | Pause / Resume Animation | Stops or restarts the motion (does not change your settings) |
 | Hide / Show Flower | Hides or shows the flower (does not change your settings) |
 | Show Status | Shows whether Grain is installed and working |
-| Open Settings | Opens Grain's settings |
+| Open Settings | Opens the Grain Settings panel beside your editor |
 
 ## Settings
 
-Search for "grain" in Settings, or run **Grain: Open Settings**. Changes apply right away,
-without a reload. Each setting you leave at its default follows the chosen preset.
+Run **Grain: Open Settings** to open the Grain Settings panel next to your editor. It has
+sliders, switches and color pickers, and the flower in your editor changes as you move them.
+Each change is saved to your VS Code settings, so it is kept and works in every window.
 
-| Area | Settings |
+![The Grain Settings panel beside an editor with the rose behind the code](docs/settings-panel.png)
+
+- **Presets** at the top switch between Signature Rose and Classic Rose.
+- **↺** next to a setting puts it back to the preset's value; **Reset all to preset…** does
+  this for every setting.
+- A small sketch under the size and position sliders shows where the flower sits.
+- **Open in VS Code Settings** shows the same settings in VS Code's own Settings screen
+  (search for "grain"). Changes apply right away in either place, without a reload.
+
+Each setting you leave at its default follows the chosen preset.
+
+| Section | Settings |
 |---|---|
-| General | Enabled, Preset (Signature Rose or Classic Rose), Paused, Pause When Unfocused |
-| Placement | Flower Size, Position (horizontal, vertical) |
-| Flower | Particles, Particle Size, Show Stem, Show Leaves, Leaf Size, Petal Veins, Petal Tones |
-| Blooming | Enabled, Cycle Seconds, Minimum, Maximum, Hold Seconds |
-| Sprinkles | Enabled, Amount, Size |
-| Color | Opacity, Hue, Saturation, explicit Petal / Petal Edge / Leaf colors |
-| Motion | Rotation seconds per turn, Rotation direction, Camera elevation, Frame Rate |
+| General | Show the flower, Pause the animation, Pause while VS Code is in the background |
+| Size & Position | Flower size, Horizontal position, Vertical position |
+| Blooming | Auto-bloom, Cycle length, Most closed, Most open, Full-bloom hold |
+| Sprinkles | Falling sprinkles, Amount, Size |
+| Flower | Stem (with sepals and thorns), Leaves, Leaf size, Petal veins, Petal tones, Particles, Particle size |
+| Colors | Opacity, Hue, Saturation, Petal / Petal edge / Leaf and stem colors (or match the theme) |
+| Motion | One turn every, Direction, Viewing angle, Frame rate |
 
 **Presets**
 
@@ -145,6 +157,8 @@ without a reload. Each setting you leave at its default follows the chosen prese
 These figures were measured in VS Code on a Mac with 135,000 particles at 20 frames per second:
 
 - About 0.15 ms of JavaScript per frame. The blooming motion is computed on the GPU.
+- About 65 ms to build the flower when VS Code starts. The flower appears a moment after
+  VS Code starts its extensions, about a second after the window opens.
 - About 12% total CPU while animating (renderer and GPU process combined), and close to 0%
   while paused.
 - No measurable change in typing latency (key press to screen).
