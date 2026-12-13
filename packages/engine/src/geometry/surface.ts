@@ -122,11 +122,12 @@ const GRID_MIN_COUNT = 10000;
 
 /**
  * One bound for the whole surface: the 99.5th percentile of a random pilot sample. Rare spikes
- * above it (e.g. at seams) are accepted with probability 1.
+ * above it (e.g. at seams) are accepted with probability 1. The pilot is as large as the sample
+ * itself, between 600 and 20000 points.
  */
 function pilotBound(s: ParametricSurface, count: number, rng: Rng, weight: (u: number, v: number) => number): Bound {
   const [u0, u1] = s.u, [v0, v1] = s.v;
-  const pilot = new Float64Array(Math.max(2000, Math.min(20000, count)));
+  const pilot = new Float64Array(Math.max(600, Math.min(20000, count)));
   for (let i = 0; i < pilot.length; i++) pilot[i] = weight(u0 + rng() * (u1 - u0), v0 + rng() * (v1 - v0));
   pilot.sort();
   const wMax = pilot[Math.floor(pilot.length * 0.995)] || 1;

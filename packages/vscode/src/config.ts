@@ -1,4 +1,4 @@
-import { PRESETS, DEFAULT_PRESET, ROSE_DEFAULTS, DEFAULTS, SPRINKLE_DEFAULTS, BLOOM_DEFAULTS, type GrainOptions, type PresetName } from '@grain/engine';
+import { PRESETS, DEFAULT_PRESET, SHAPE_DEFAULTS, isFlowerKind, DEFAULTS, SPRINKLE_DEFAULTS, BLOOM_DEFAULTS, type GrainOptions, type PresetName } from '@grain/engine';
 
 /** Fully resolved flower options sent to the workbench (theme and masking are handled there). */
 export type FlowerOptions = Pick<GrainOptions, 'shape' | 'placement' | 'camera' | 'motion' | 'appearance' | 'fps' | 'sprinkles' | 'bloom'>;
@@ -25,7 +25,7 @@ export interface InjectConfig {
 export const SETTINGS = [
   'enabled', 'preset', 'paused', 'pauseWhenUnfocused',
   'flowerSize', 'position.horizontal', 'position.vertical',
-  'particles', 'particleSize', 'showStem', 'showLeaves', 'leafSize', 'petalVeins', 'petalTones', 'sprinkles.enabled', 'sprinkles.amount', 'sprinkles.size',
+  'flower', 'particles', 'particleSize', 'showStem', 'showLeaves', 'leafSize', 'petalVeins', 'petalTones', 'sprinkles.enabled', 'sprinkles.amount', 'sprinkles.size',
   'bloom.enabled', 'bloom.cycleSeconds', 'bloom.minimum', 'bloom.maximum', 'bloom.holdSeconds',
   'opacity', 'colors.hue', 'colors.saturation', 'colors.petal', 'colors.petalEdge', 'colors.leaf',
   'rotation.secondsPerTurn', 'rotation.direction', 'camera.elevation', 'frameRate',
@@ -52,7 +52,7 @@ const RAD = Math.PI / 180;
 export function buildConfig(user: UserSettings, toggles: ToggleState, now = Date.now()): InjectConfig {
   const presetName: PresetName = typeof user.preset === 'string' && user.preset in PRESETS ? (user.preset as PresetName) : DEFAULT_PRESET;
   const p = PRESETS[presetName].options;
-  const shape = { ...ROSE_DEFAULTS, ...p.shape };
+  const shape = { ...SHAPE_DEFAULTS, ...p.shape };
   const placement = { ...DEFAULTS.placement, ...p.placement };
   const camera = { ...DEFAULTS.camera, ...p.camera };
   const motion = { ...DEFAULTS.motion, ...p.motion };
@@ -89,6 +89,7 @@ export function buildConfig(user: UserSettings, toggles: ToggleState, now = Date
     options: {
       shape: {
         ...shape,
+        kind: isFlowerKind(user.flower) ? user.flower : shape.kind,
         particles: Math.round(num(user.particles, 10_000, 300_000) ?? shape.particles),
         stem: bool(user.showStem) ?? shape.stem,
         leaves: bool(user.showLeaves) ?? shape.leaves,
@@ -150,7 +151,7 @@ export function settingDefaults(preset: PresetName): Record<SettingKey, unknown>
   return {
     enabled: true, preset, paused: false, pauseWhenUnfocused: true,
     flowerSize: r1(o.placement.size * 100), 'position.horizontal': r1(o.placement.x * 100), 'position.vertical': r1(o.placement.y * 100),
-    particles: o.shape.particles, particleSize: a.pointSize, showStem: o.shape.stem, showLeaves: o.shape.leaves,
+    flower: o.shape.kind, particles: o.shape.particles, particleSize: a.pointSize, showStem: o.shape.stem, showLeaves: o.shape.leaves,
     leafSize: r1(o.shape.leafSize * 100), petalVeins: r1(o.shape.veins * 100), petalTones: r1(o.shape.variation * 100),
     'sprinkles.enabled': o.sprinkles.enabled, 'sprinkles.amount': r1(o.sprinkles.amount * 100), 'sprinkles.size': r1((o.sprinkles.size / SPRINKLE_DEFAULTS.size) * 100),
     'bloom.enabled': o.bloom.enabled, 'bloom.cycleSeconds': o.bloom.cycleSeconds, 'bloom.minimum': r1(o.bloom.min * 100), 'bloom.maximum': r1(o.bloom.max * 100), 'bloom.holdSeconds': o.bloom.holdSeconds,

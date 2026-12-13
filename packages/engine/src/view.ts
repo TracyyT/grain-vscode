@@ -6,13 +6,14 @@ import { themePalette, type Palette } from './palette/palette';
 import { MaskField } from './render/mask';
 import { ParticleRenderer, type Rect } from './render/renderer';
 import { layoutScene, type Camera, type Placement } from './scene';
-import { createRose, ROSE_DEFAULTS, type RoseOptions } from './shapes/rose';
+import { createFlower, flowerKind, sprinklesFor, SHAPE_DEFAULTS, type ShapeOptions } from './shapes/flower';
+import { GrowCycle } from './animation/grow';
 import { Sprinkles, SPRINKLE_DEFAULTS, sprinkleBounds, type SprinkleOptions } from './effects/sprinkles';
 import { BloomCycle, BLOOM_DEFAULTS, bloomBounds, type BloomOptions } from './animation/bloom';
 import type { Bounds } from './geometry/pointcloud';
 
 export interface GrainOptions {
-  shape: RoseOptions;
+  shape: ShapeOptions;
   placement: Placement;
   camera: Camera;
   motion: {
@@ -36,7 +37,7 @@ export interface GrainOptions {
   fps: number;
   /** Glints that slip off the petal rims and fade as they fall. */
   sprinkles: SprinkleOptions;
-  /** Continuous blooming: bud → open → rest → bud, while the flower keeps turning. */
+  /** Continuous blooming: bud → open → rest → bud, while the flower keeps turning (flowers that can bloom). */
   bloom: BloomOptions;
   /** Fade particles behind text. */
   mask: { enabled: boolean; strength: number };
@@ -46,7 +47,7 @@ export interface GrainOptions {
 }
 
 export const DEFAULTS: GrainOptions = {
-  shape: ROSE_DEFAULTS,
+  shape: SHAPE_DEFAULTS,
   placement: { x: 0.8, y: 0.6, size: 0.36 },
   camera: { elevation: 0.36, distance: 4.2 },
   motion: { secondsPerTurn: 30, direction: 1 },
@@ -100,6 +101,8 @@ export class GrainView {
   private mask = new MaskField();
   private sprinkles!: Sprinkles;
   private bloom!: BloomCycle;
+  private growth = new GrowCycle();
+  private grownKind = '';
   private openBounds: Bounds | null = null;
   private readonly pitchOnly = new Float32Array(9);
   private yaw = 0;
@@ -130,7 +133,12 @@ export class GrainView {
     const vis = () => this.loop.setPaused('hidden', this.options.autoPause.hidden && document.visibilityState === 'hidden');
     const focus = () => this.loop.setPaused('blur', this.options.autoPause.blur && !document.hasFocus());
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
-    const motion = () => { this.loop.setPaused('reduced-motion', this.options.autoPause.reducedMotion && mq.matches); this.draw(); };
+    const motion = () => {
+      const reduce = this.options.autoPause.reducedMotion && mq.matches;
+      this.loop.setPaused('reduced-motion', reduce);
+      if (reduce) this.growth.finish();   // no growing either: show the grown plant, held
+      this.draw();
+    };
     listen(document, 'visibilitychange', vis);
     listen(window, 'blur', focus);
     listen(window, 'focus', focus);
@@ -144,7 +152,7 @@ export class GrainView {
     const prev = this.options;
     this.options = merge(this.options, patch);
     if (JSON.stringify(prev.shape) !== JSON.stringify(this.options.shape)) this.regenerate();
-    this.sprinkles.setOptions(this.options.sprinkles);
+    this.sprinkles.setOptions(sprinklesFor(this.options.shape.kind, this.options.sprinkles));
     this.bloom.options = this.options.bloom;
     if (JSON.stringify(prev.theme) !== JSON.stringify(this.options.theme) || JSON.stringify(prev.appearance) !== JSON.stringify(this.options.appearance)) this.updatePalette();
     this.loop.fps = this.options.fps;
@@ -165,7 +173,21 @@ export class GrainView {
   setBloomPhase(phase: number): void { this.bloom.phase = ((phase % 1) + 1) % 1; this.draw(); }
 
   /** Current bloom level: 0 = bud … 1 = fully open (1 when blooming is off). */
-  get bloomLevel(): number { return this.bloom.level; }
+  get bloomLevel(): number { return this.blooming ? this.bloom.level : 1; }
+
+  /** Whether the flower is blooming now: blooming is on and this kind of flower can bloom. */
+  private get blooming(): boolean { return this.bloom.active && flowerKind(this.options.shape.kind).blooms; }
+
+  /** Growth clock while the plant is still growing, else undefined. */
+  private get growing(): number | undefined {
+    return this.cloud.grow && !this.growth.done ? this.growth.clock : undefined;
+  }
+
+  /** Starts the growth cycle again from bare ground (for plants that grow; for previews). */
+  regrow(): void { this.growth.restart(); this.draw(); }
+
+  /** Holds the growth clock at 0 … 1 + FADE (for stills and tests; regrow() resumes the cycle). */
+  setGrowth(clock: number): void { this.growth.clock = clock; this.draw(); }
 
   pause(on = true): void { this.loop.setPaused('manual', on); }
 
@@ -190,11 +212,18 @@ export class GrainView {
 
   private regenerate(): void {
     const t0 = performance.now();
-    this.cloud = createRose(this.options.shape);
+    this.cloud = createFlower(this.options.shape);
+    // a growing plant starts from bare ground when it first appears, not each time a setting rebuilds it
+    // a new kind of flower starts from its own best angle
+    if (this.options.shape.kind !== this.grownKind) {
+      this.grownKind = this.options.shape.kind;
+      this.growth.restart();
+      this.yaw = flowerKind(this.options.shape.kind).yaw;
+    }
     this.generateMs = performance.now() - t0;
     this.renderer.setCloud(this.cloud);
     this.openBounds = null;
-    this.sprinkles = new Sprinkles(this.cloud, this.options.sprinkles, this.options.shape.seed + 4);
+    this.sprinkles = new Sprinkles(this.cloud, sprinklesFor(this.options.shape.kind, this.options.sprinkles), this.options.shape.seed + 4);
   }
 
   private updatePalette(): void {
@@ -208,17 +237,18 @@ export class GrainView {
 
   private layout() {
     // when blooming, the layout covers every stage of the cycle, so the flower never moves or clips
-    const flower = this.options.bloom.enabled ? (this.openBounds ??= bloomBounds(this.cloud)) : this.cloud.bounds;
+    const flower = this.blooming ? (this.openBounds ??= bloomBounds(this.cloud)) : this.cloud.bounds;
     const b = this.options.sprinkles.enabled ? sprinkleBounds(flower) : flower;
     return layoutScene(this.stage, b, this.options.placement, this.options.camera);
   }
 
   private frame(dt: number): void {
-    const m = this.options.motion;
-    this.yaw = (this.yaw + (dt * 2 * Math.PI * m.direction) / Math.max(1, m.secondsPerTurn)) % (2 * Math.PI);
+    const m = this.options.motion, kind = flowerKind(this.options.shape.kind);
+    this.yaw = kind.turns ? (this.yaw + (dt * 2 * Math.PI * m.direction) / Math.max(1, m.secondsPerTurn)) % (2 * Math.PI) : kind.yaw;
+    this.growth.step(dt);
     if (this.options.mask.enabled) this.mask.step(dt);
     this.bloom.step(dt);
-    this.sprinkles.step(dt, this.yaw, this.bloom.active ? this.bloom.level : undefined);
+    this.sprinkles.step(dt, this.yaw, this.blooming ? this.bloom.level : undefined, this.growing);
     this.draw();
     const now = performance.now();
     this.frameTimes.push(now);
@@ -259,7 +289,8 @@ export class GrainView {
       maskStrength: maskOn ? o.mask.strength : 0,
       stage: this.stage,
       sprinkles: { rotation: this.pitchOnly, sizeScale: o.sprinkles.size },
-      bloom: this.bloom.active ? this.bloom.level : undefined,
+      bloom: this.blooming ? this.bloom.level : undefined,
+      grow: this.growing,
     });
     const ms = performance.now() - t0;
     this.frameMs = this.frameMs ? this.frameMs * 0.9 + ms * 0.1 : ms;

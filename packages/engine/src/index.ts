@@ -1,5 +1,8 @@
 export { GrainView, DEFAULTS, DEFAULT_LIGHT, densityCompensation, resolvePalette, type GrainOptions, type GrainStats, type DeepPartial } from './view';
 export { createRose, rosePoint, roseFrame, ROSE_DEFAULTS, THETA_MAX, HEAD_LIFT, type RoseOptions } from './shapes/rose';
+export { createLily } from './shapes/lily';
+export { createFlower, flowerKind, sprinklesFor, FLOWER_KINDS, SHAPE_DEFAULTS, isFlowerKind, type FlowerKind, type ShapeOptions } from './shapes/flower';
+export { tubeSurface, bezier, segment } from './geometry/tube';
 export { leafSurface, type LeafOptions } from './geometry/leaf';
 export { sampleSurface, areaElement, type ParametricSurface, type SurfaceSample } from './geometry/surface';
 export { PointCloudBuilder, STRIDE, Material, type PointCloud, type Bounds } from './geometry/pointcloud';
@@ -14,3 +17,4 @@ export * as color from './math/color';
 export { PRESETS, DEFAULT_PRESET, type Preset, type PresetName } from './presets';
 export { Sprinkles, SPRINKLE_DEFAULTS, sprinkleBounds, type SprinkleOptions } from './effects/sprinkles';
 export { BloomCycle, BLOOM_DEFAULTS, BUD, bloomLevel, bloomHeadPoint, bloomBounds, petalOpenness, type BloomOptions } from './animation/bloom';
+export { GrowCycle, GROW } from './animation/grow';

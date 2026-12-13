@@ -1,5 +1,8 @@
 import type { SettingKey } from '../config';
 
+/** Applies only while `key` has `value`; otherwise dimmed, with `note` shown. */
+export interface OnlyFor { key: SettingKey; value: string; note: string }
+
 /** One control in the Grain settings panel; every control edits exactly one setting. */
 export type Control =
   | { key: SettingKey; kind: 'switch'; label: string }
@@ -12,10 +15,12 @@ export interface Section {
   controls: Control[];
   /** A switch that turns the section's other controls on or off. */
   enabledBy?: SettingKey;
+  /** The section applies only while `key` has `value`; otherwise it is dimmed and shows `note`. */
+  onlyFor?: OnlyFor;
 }
 
 /** Settings that rebuild the flower's particles: written when a slider is released, not while dragging. */
-export const REBUILDS: readonly SettingKey[] = ['particles', 'showStem', 'showLeaves', 'leafSize', 'petalVeins', 'petalTones'];
+export const REBUILDS: readonly SettingKey[] = ['flower', 'particles', 'showStem', 'showLeaves', 'leafSize', 'petalVeins', 'petalTones'];
 
 /** Same sections, order and ranges as the Settings screen (package.json). */
 export const SECTIONS: Section[] = [
@@ -38,6 +43,7 @@ export const SECTIONS: Section[] = [
   {
     title: 'Blooming',
     enabledBy: 'bloom.enabled',
+    onlyFor: { key: 'flower', value: 'rose', note: 'Only the rose blooms. The lily grows, holds in flower and withdraws on its own cycle.' },
     controls: [
       { key: 'bloom.enabled', kind: 'switch', label: 'Auto-bloom' },
       { key: 'bloom.cycleSeconds', kind: 'slider', label: 'Cycle length', min: 15, max: 600, step: 5, unit: 's' },
@@ -58,7 +64,8 @@ export const SECTIONS: Section[] = [
   {
     title: 'Flower',
     controls: [
-      { key: 'showStem', kind: 'switch', label: 'Stem, sepals and thorns' },
+      { key: 'flower', kind: 'choice', label: 'Flower', options: [['rose', 'Rose'], ['lily', 'Lily']] },
+      { key: 'showStem', kind: 'switch', label: 'Stem and flower stalks' },
       { key: 'showLeaves', kind: 'switch', label: 'Leaves' },
       { key: 'leafSize', kind: 'slider', label: 'Leaf size', min: 60, max: 160, step: 5, unit: '%' },
       { key: 'petalVeins', kind: 'slider', label: 'Petal veins', min: 0, max: 100, step: 5, unit: '%' },

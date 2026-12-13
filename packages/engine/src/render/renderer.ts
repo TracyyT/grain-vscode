@@ -38,6 +38,8 @@ export interface FrameParams {
    * generated rose). Omit to draw the generated shape as is.
    */
   bloom?: number;
+  /** Growing: the growth clock (see animation/grow.ts). Omit to draw the plant fully grown. */
+  grow?: number;
 }
 
 export interface MaskImage { data: Uint8Array; cols: number; rows: number; version: number }
@@ -56,6 +58,7 @@ export class ParticleRenderer {
   private vbo!: WebGLBuffer;
   private surfaceVbo!: WebGLBuffer;
   private hasSurface = false;
+  private growVbo!: WebGLBuffer;
   private sprinkleVao!: WebGLVertexArrayObject;
   private sprinkleVbo!: WebGLBuffer;
   private sprinkleCount = 0;
@@ -119,6 +122,18 @@ export class ParticleRenderer {
       gl.vertexAttrib3f(surf, -1, 0, 0);
     }
     this.hasSurface = false;
+    // growth (time, anchor) likewise; constant "always in place" for VAOs without it
+    this.growVbo = gl.createBuffer()!;
+    const grow = gl.getAttribLocation(this.particles.program, 'aGrow');
+    if (grow >= 0) {
+      gl.bindVertexArray(this.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.growVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, 16, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(grow);
+      gl.vertexAttribPointer(grow, 4, gl.FLOAT, false, 16, 0);
+      gl.bindVertexArray(null);
+      gl.vertexAttrib4f(grow, -1, 0, 0, 0);
+    }
     this.sprinkleVao = gl.createVertexArray()!;
     this.sprinkleVbo = gl.createBuffer()!;
     layout(this.sprinkleVao, this.sprinkleVbo);
@@ -175,6 +190,8 @@ export class ParticleRenderer {
     this.hasSurface = !!cloud.surface && cloud.theta0 !== undefined;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.surfaceVbo);
     gl.bufferData(gl.ARRAY_BUFFER, this.hasSurface ? cloud.surface!.subarray(0, cloud.count * 3) : new Float32Array(cloud.count * 3).fill(-1), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.growVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, cloud.grow ? cloud.grow.subarray(0, cloud.count * 4) : new Float32Array(cloud.count * 4).fill(-1), gl.STATIC_DRAW);
   }
 
   /** Uploads this frame's sprinkles (point-cloud layout, `count` particles). */
@@ -251,12 +268,14 @@ export class ParticleRenderer {
     gl.uniform1f(u.uDeform, deform ? 1 : 0);
     gl.uniform1f(u.uBloom, deform ? Math.min(1, Math.max(0, f.bloom!)) : 1);
     gl.uniform1f(u.uTheta0, this.cloud?.theta0 ?? 0);
+    gl.uniform1f(u.uGrow, f.grow ?? -1);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.POINTS, 0, this.count);
     if (f.sprinkles && this.sprinkleCount) {
       gl.uniformMatrix3fv(u.uRot, false, f.sprinkles.rotation);
       gl.uniform1f(u.uPointPx, f.pointSize * f.sprinkles.sizeScale * f.dpr);
       gl.uniform1f(u.uDeform, 0);
+      gl.uniform1f(u.uGrow, -1);
       gl.bindVertexArray(this.sprinkleVao);
       gl.drawArrays(gl.POINTS, 0, this.sprinkleCount);
     }

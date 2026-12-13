@@ -142,7 +142,15 @@ const presetNote = el('p', { className: 'note' });
 for (const s of SECTIONS) {
   const section = el('section', {}, el('h2', { textContent: s.title }));
   for (const c of s.controls) section.append(control(c, section));
-  if (s.enabledBy) updaters.unshift(() => section.classList.toggle('off', !value(s.enabledBy!)));
+  const only = s.onlyFor;
+  const note = only ? el('p', { className: 'note', textContent: only.note, hidden: true }) : null;
+  if (note) section.querySelector('h2')!.after(note);
+  if (s.enabledBy || only) updaters.unshift(() => {
+    const applies = !only || value(only.key) === only.value;
+    if (note) note.hidden = applies;
+    section.classList.toggle('off', !applies || (!!s.enabledBy && !value(s.enabledBy)));
+    section.classList.toggle('na', !applies);
+  });
   if (s.title === 'Size & Position') section.append(layoutDiagram());
   controls.append(section);
 }

@@ -102,7 +102,8 @@ button { font: inherit; cursor: pointer; border-radius: 4px; }
 .footer .secondary { margin-left: 0; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
 .controls { margin-top: 22px; }
 section { padding: 14px 16px 6px; margin-bottom: 14px; border-radius: 6px; background: var(--vscode-editorWidget-background, transparent); border: 1px solid var(--vscode-widget-border, transparent); }
-section.off .row:not(:first-of-type) { opacity: .5; }
+section.off .row:not(:first-of-type), section.na .row { opacity: .5; }
+section > .note { margin: -4px 0 12px; }
 .row { display: flex; align-items: center; gap: 10px; min-height: 30px; margin-bottom: 8px; }
 .row > label:first-child { flex: 1; }
 .row.slider { display: block; }

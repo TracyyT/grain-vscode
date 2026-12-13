@@ -9,17 +9,19 @@
  *     background and its text layer, and makes the editor's second, duplicate
  *     background layer transparent on those editors only, so the theme background
  *     shows through unchanged;
- *   - draws the rotating particle flower, its optional blooming cycle and falling sprinkles,
+ *   - draws the turning particle flower (the lily also grows up from the ground, holds,
+ *     withdraws and grows again),
+ *     its optional blooming cycle and falling sprinkles,
  *     into those canvases with WebGL2.
  *
  * No network requests (the only fetch is the local settings file), no eval, no innerHTML.
  * If anything fails, Grain removes itself and the editor stays exactly as VS Code drew it.
  *
- * Rose surface after Paul Nylander, "Rose-Shaped Parametric Surface" (2006),
+ * Flowers: a rose or a lily. Rose surface after Paul Nylander, "Rose-Shaped Parametric Surface" (2006),
  * https://nylander.wordpress.com/2006/06/21/rose-shaped-parametric-surface/ (see ACKNOWLEDGMENTS.md).
  */
 import {
-  createRose, ParticleRenderer, FrameLoop, layoutScene, rotationYawPitch, resolvePalette,
+  createFlower, flowerKind, sprinklesFor, GrowCycle, ParticleRenderer, FrameLoop, layoutScene, rotationYawPitch, resolvePalette,
   densityCompensation, DEFAULT_LIGHT, Sprinkles, sprinkleBounds, BloomCycle, BLOOM_DEFAULTS, bloomBounds,
   type PointCloud, type Bounds, type Palette, type Rect,
 } from '@grain/engine';
@@ -59,6 +61,8 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
   const pitchOnly = new Float32Array(9);
   let sprinkles: Sprinkles | null = null;
   const bloom = new BloomCycle(BLOOM_DEFAULTS);
+  const growth = new GrowCycle();
+  let grownKind = '';
   let openBounds: Bounds | null = null;
   let config: InjectConfig | null = null;
   let configText = '';
@@ -119,17 +123,27 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
     const key = JSON.stringify(c.options.shape);
     if (key !== cloudKey) {
       const t0 = performance.now();
-      cloud = createRose(c.options.shape);
+      cloud = createFlower(c.options.shape);
+      // a growing plant starts from bare ground when it first appears, not each time a setting rebuilds it
+      if (c.options.shape.kind !== grownKind) {
+        grownKind = c.options.shape.kind;
+        if (reducedMotion()) growth.finish(); else growth.restart();
+        yaw = flowerKind(grownKind).yaw;   // a new kind of flower starts from its own best angle
+      }
       stats.generateMs = Math.round(performance.now() - t0);
       stats.startup.generated ||= Math.round(performance.now());
       stats.particles = cloud.count;
       cloudKey = key;
       openBounds = null;
       for (const h of hosts.values()) h.renderer.setCloud(cloud);
-      sprinkles = new Sprinkles(cloud, c.options.sprinkles, c.options.shape.seed + 4);
+      sprinkles = new Sprinkles(cloud, sprinklesFor(c.options.shape.kind, c.options.sprinkles), c.options.shape.seed + 4);
     }
-    sprinkles?.setOptions(c.options.sprinkles);
-    bloom.options = c.options.bloom ?? BLOOM_DEFAULTS;
+    sprinkles?.setOptions(sprinklesFor(c.options.shape.kind, c.options.sprinkles));
+    // only some flowers can bloom (the lily is always drawn open)
+    const kind = flowerKind(c.options.shape.kind);
+    const canBloom = kind.blooms;
+    loop.setPaused('still', false);   // re-checked on the next frame
+    bloom.options = { ...(c.options.bloom ?? BLOOM_DEFAULTS), ...(canBloom ? {} : { enabled: false }) };
     loop.fps = c.options.fps;
     loop.setPaused('manual', c.paused);
     updateFocus();
@@ -231,11 +245,16 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
   }
 
   function frame(dt: number): void {
-    const m = config!.options.motion;
-    yaw = (yaw + (dt * TAU * m.direction) / Math.max(1, m.secondsPerTurn)) % TAU;
+    const o = config!.options, m = o.motion, kind = flowerKind(o.shape.kind);
+    yaw = kind.turns ? (yaw + (dt * TAU * m.direction) / Math.max(1, m.secondsPerTurn)) % TAU : kind.yaw;
     bloom.step(dt);
-    sprinkles?.step(dt, yaw, bloom.active ? bloom.level : undefined);
+    growth.step(dt);
+    sprinkles?.step(dt, yaw, bloom.active ? bloom.level : undefined, growing());
     render();
+    // nothing left to animate (a plant held still, e.g. for reduced motion, without sprinkles):
+    // stop drawing frames until the settings change; resizes and theme changes still redraw once
+    const moving = kind.turns || bloom.active || (!!cloud?.grow && growth.cycling) || (o.sprinkles.enabled && !!sprinkles);
+    if (!moving) loop.setPaused('still', true);
     const now = performance.now();
     fpsWindow.push(now);
     while (fpsWindow.length && now - fpsWindow[0] > 1000) fpsWindow.shift();
@@ -258,6 +277,7 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
     const flower = bloom.active ? (openBounds ??= bloomBounds(cloud)) : cloud.bounds;
     const bounds = sprinkling ? sprinkleBounds(flower) : flower;
     const level = bloom.active ? bloom.level : undefined;
+    const grow = growing();
     stats.bloom = Math.round(bloom.level * 1000) / 1000;
     const laid = layoutScene(stage, bounds, o.placement, o.camera);
     const unitPx = laid.unitPx;
@@ -288,7 +308,7 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
         rotation, distance: o.camera.distance, unitPx, pivot, region, dpr,
         pointSize: o.appearance.pointSize, depthRange: 2 * Math.max(0.5, cloud.bounds.radius),
         light: DEFAULT_LIGHT, colors: palette, opacity, exposure, maskStrength: 0, stage,
-        sprinkles: { rotation: pitchOnly, sizeScale: o.sprinkles.size }, bloom: level,
+        sprinkles: { rotation: pitchOnly, sizeScale: o.sprinkles.size }, bloom: level, grow,
       });
     }
     stats.visibleHosts = shown;
@@ -309,6 +329,11 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
     mountCleanups.push(() => target.removeEventListener(type, fn));
   }
 
+  /** The growth clock while the plant is still growing, else undefined (fully grown). */
+  function growing(): number | undefined {
+    return cloud?.grow && !growth.done ? growth.clock : undefined;
+  }
+
   function reducedMotion(): boolean {
     return !!document.querySelector('.monaco-workbench.monaco-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -316,6 +341,7 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
     loop.setPaused('blur', !!config?.pauseWhenUnfocused && !document.hasFocus());
     loop.setPaused('hidden', document.visibilityState === 'hidden');
     loop.setPaused('reduced-motion', reducedMotion());
+    if (reducedMotion() && !growth.done) { growth.finish(); render(); }   // no growing either: show the grown plant
   }
 
   function mount(): boolean {

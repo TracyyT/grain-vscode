@@ -1,4 +1,4 @@
-import { GrainView, readability, themePalette, color, PRESETS, DEFAULT_PRESET, type DeepPartial, type GrainOptions, type PresetName, type Rect } from '@grain/engine';
+import { GrainView, FLOWER_KINDS, readability, themePalette, color, PRESETS, DEFAULT_PRESET, type DeepPartial, type GrainOptions, type PresetName, type Rect } from '@grain/engine';
 import { SAMPLE, THEMES } from './presets';
 
 // ---------------------------------------------------------------------------- state
@@ -8,7 +8,7 @@ import { SAMPLE, THEMES } from './presets';
 function presetState(name: PresetName) {
   const o = PRESETS[name].options;
   return {
-    particles: o.shape.particles, seed: o.shape.seed, bloom: o.shape.bloom, edges: o.shape.edges, grain: o.shape.grain,
+    kind: o.shape.kind as string, particles: o.shape.particles, seed: o.shape.seed, bloom: o.shape.bloom, edges: o.shape.edges, grain: o.shape.grain,
     veins: o.shape.veins, variation: o.shape.variation,
     stem: o.shape.stem as boolean, leaves: o.shape.leaves as boolean, leafSize: o.shape.leafSize as number, leafLift: o.shape.leafLift as number, leafStalk: o.shape.leafStalk as number, stemCurve: o.shape.stemCurve as number, thorns: o.shape.thorns as number,
     autoBloom: o.bloom.enabled as boolean, bloomCycle: o.bloom.cycleSeconds as number, bloomMin: o.bloom.min as number, bloomMax: o.bloom.max as number, bloomHold: o.bloom.holdSeconds as number,
@@ -32,7 +32,7 @@ const DEFAULT_STATE = {
 type State = typeof DEFAULT_STATE;
 type Key = keyof State;
 
-function readUrl(): State & { yaw?: number; phase?: number } {
+function readUrl(): State & { yaw?: number; phase?: number; grow?: number } {
   const s: Record<string, unknown> = { ...DEFAULT_STATE };
   const q = new URLSearchParams(location.search);
   for (const [k, v] of Object.entries(DEFAULT_STATE)) {
@@ -40,8 +40,8 @@ function readUrl(): State & { yaw?: number; phase?: number } {
     if (raw === null) continue;
     s[k] = typeof v === 'boolean' ? raw === '1' : typeof v === 'number' ? Number(raw) : raw;
   }
-  const yaw = q.get('yaw'), phase = q.get('phase');
-  return { ...(s as State), ...(yaw !== null ? { yaw: Number(yaw) } : {}), ...(phase !== null ? { phase: Number(phase) } : {}) };
+  const yaw = q.get('yaw'), phase = q.get('phase'), grow = q.get('grow');
+  return { ...(s as State), ...(yaw !== null ? { yaw: Number(yaw) } : {}), ...(phase !== null ? { phase: Number(phase) } : {}), ...(grow !== null ? { grow: Number(grow) } : {}) };
 }
 
 function writeUrl(s: State): void {
@@ -59,7 +59,7 @@ function toOptions(s: State): DeepPartial<GrainOptions> {
   const theme = THEMES[s.theme] ?? THEMES['dark-modern'];
   return {
     theme: { background: theme.background },
-    shape: { particles: s.particles, seed: s.seed, bloom: s.bloom, edges: s.edges, grain: s.grain, veins: s.veins, variation: s.variation, stem: s.stem, leaves: s.leaves, leafSize: s.leafSize, leafLift: s.leafLift, leafStalk: s.leafStalk, stemCurve: s.stemCurve, thorns: s.thorns },
+    shape: { kind: s.kind === 'lily' ? 'lily' : 'rose', particles: s.particles, seed: s.seed, bloom: s.bloom, edges: s.edges, grain: s.grain, veins: s.veins, variation: s.variation, stem: s.stem, leaves: s.leaves, leafSize: s.leafSize, leafLift: s.leafLift, leafStalk: s.leafStalk, stemCurve: s.stemCurve, thorns: s.thorns },
     bloom: { enabled: s.autoBloom, cycleSeconds: s.bloomCycle, min: s.bloomMin, max: s.bloomMax, holdSeconds: s.bloomHold },
     sprinkles: { enabled: s.sprinkles, amount: s.sprinkleAmount, lifetime: s.sprinkleLife, fallSpeed: s.sprinkleFall, size: s.sprinkleSize },
     motion: { secondsPerTurn: s.turn, direction: s.dir < 0 ? -1 : 1 },
@@ -121,6 +121,7 @@ renderCode();
 const view = new GrainView(stage, toOptions(state));
 if (initial.yaw !== undefined) view.setYaw(initial.yaw);
 if (initial.phase !== undefined) view.setBloomPhase(initial.phase);
+if (initial.grow !== undefined) view.setGrowth(initial.grow);
 view.pause(!state.play);
 view.setTextRects(textRects(), true);
 new ResizeObserver(() => view.setTextRects(textRects())).observe(stage);
@@ -153,6 +154,7 @@ const SECTIONS: [string, Control[], boolean][] = [
     { key: 'code', label: 'Show code', kind: 'check' },
   ], true],
   ['Flower', [
+    { key: 'kind', label: 'Flower', kind: 'select', options: Object.entries(FLOWER_KINDS).map(([k, f]) => [k, f.label]) },
     { key: 'particles', label: 'Particles', kind: 'range', min: 10000, max: 200000, step: 5000, fmt: (v) => `${v / 1000}k` },
     { key: 'bloom', label: 'Bloom', kind: 'range', min: 0, max: 1, step: 0.01, fmt: pct, disabledBy: 'autoBloom' },
     { key: 'edges', label: 'Petal edges', kind: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
@@ -270,7 +272,9 @@ const reset = Object.assign(document.createElement('button'), { textContent: `Re
 reset.addEventListener('click', () => { Object.assign(state, DEFAULT_STATE); renderCode(); view.pause(false); view.setOptions(toOptions(state)); view.setTextRects(textRects()); writeUrl(state); sync(); });
 const copy = Object.assign(document.createElement('button'), { textContent: 'Copy link' });
 copy.addEventListener('click', () => navigator.clipboard?.writeText(location.href));
-buttons.append(reset, copy);
+const regrow = Object.assign(document.createElement('button'), { textContent: 'Grow again', title: 'Replays the growth of plants that grow (the lily)' });
+regrow.addEventListener('click', () => view.regrow());
+buttons.append(reset, regrow, copy);
 panel.append(buttons);
 
 // stats + readability

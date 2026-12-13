@@ -1,0 +1,39 @@
+import type { PointCloud } from '../geometry/pointcloud';
+import { createRose, ROSE_DEFAULTS, type RoseOptions } from './rose';
+import { createLily } from './lily';
+
+/**
+ * The kinds of flower Grain can draw, and how each one moves:
+ *   turns   spins about its stem (otherwise it holds still)
+ *   yaw     the angle it is first seen from (where it starts turning, or holds)
+ *   blooms  can open and close (the blooming cycle)
+ *   grows   rises from the ground up, holds, withdraws and grows again (see animation/grow.ts)
+ *   sprinkles  how many sprinkles fall, relative to the rose (scales the Amount setting)
+ */
+export const FLOWER_KINDS = {
+  rose: { label: 'Rose', turns: true, blooms: true, grows: false, yaw: 0, sprinkles: 1 },
+  lily: { label: 'Lily', turns: true, blooms: false, grows: true, yaw: 3.25, sprinkles: 0.3 },
+} as const;
+export type FlowerKind = keyof typeof FLOWER_KINDS;
+
+/** Shape options: which flower, and the options every flower shares (see RoseOptions). */
+export interface ShapeOptions extends RoseOptions {
+  kind: FlowerKind;
+}
+
+export const SHAPE_DEFAULTS: ShapeOptions = { kind: 'rose', ...ROSE_DEFAULTS };
+
+/** How a flower of this kind moves (an unknown or missing kind moves like the rose). */
+export const flowerKind = (kind: unknown) => FLOWER_KINDS[isFlowerKind(kind) ? kind : 'rose'];
+
+export const isFlowerKind = (v: unknown): v is FlowerKind => typeof v === 'string' && Object.hasOwn(FLOWER_KINDS, v);
+
+/** Sprinkle options for a kind of flower: the lily lets fall only a few. */
+export function sprinklesFor<T extends { amount: number }>(kind: unknown, options: T): T {
+  return { ...options, amount: options.amount * flowerKind(kind).sprinkles };
+}
+
+/** Builds the point cloud for the chosen flower (an unknown kind draws the rose). */
+export function createFlower(options: Partial<ShapeOptions> = {}): PointCloud {
+  return options.kind === 'lily' ? createLily(options) : createRose(options);
+}
