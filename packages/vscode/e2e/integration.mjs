@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { launch, close, sleep, USER_DATA, APP_ROOT, WORKBENCH_DIR } from './sandbox.mjs';
-import { diffPng } from './png.mjs';
+import { diffPng, decodePng } from './png.mjs';
 import { status as patchStatus, restore } from '../src/patcher.ts';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -183,7 +183,12 @@ await s.page.evaluate(() => window.__grain.dispose());
 await sleep(500);
 const disposedShot = await shot(s.page, 'installed-disposed-dark');
 const idDiff = diffPng(disposedShot, hiddenShot);
-check('flower hidden vs Grain removed: visually identical (theme untouched)', idDiff.sameSize && idDiff.maxDelta <= 1, idDiff);
+// Grain makes the editor's duplicate background layer transparent so the flower shows through.
+// The browser then blends the text's anti-aliased edges in a separate compositing step, which
+// rounds a few edge pixels differently (by 1 or 2 out of 255). The background itself must not
+// change at all: that is what shows the theme is untouched.
+check('flower hidden vs Grain removed: background pixel-identical, text within rounding (theme untouched)',
+  idDiff.sameSize && idDiff.backgroundDiffering === 0 && idDiff.maxDelta <= 2, idDiff);
 const disposedDom = await s.page.evaluate(() => ({ canvases: document.querySelectorAll('.grain-canvas').length, style: !!document.getElementById('grain-style'), api: !!window.__grain }));
 check('dispose removes every canvas, the style rule and the handle', !disposedDom.canvases && !disposedDom.style && !disposedDom.api, disposedDom);
 
@@ -340,7 +345,10 @@ await sleep(800);
 check('no integrity warning after removal', !results.restoredNotifications.some((t) => /corrupt/i.test(t)), results.restoredNotifications);
 check('no Grain code running after removal', !(await grain(s.page)));
 await clearToasts(s.page);
-const rDiff = diffPng(baselineEditor, await editorShot(s.page, 'restored-editor-dark'), { crop: true, maxW: 2684 - 500, maxH: 1480 - 12 });
+// compared without the minimap and scrollbar on the right (250 px at 2x) and the bottom edge, whose
+// sliders follow the scroll position; the crop follows the window size
+const base = decodePng(baselineEditor);
+const rDiff = diffPng(baselineEditor, await editorShot(s.page, 'restored-editor-dark'), { crop: true, maxW: base.width - 500, maxH: base.height - 12 });
 check('editor pixel-identical to the baseline after removal', rDiff.differing === 0, rDiff);
 await close(s.app);
 

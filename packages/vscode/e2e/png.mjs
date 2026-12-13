@@ -43,11 +43,22 @@ export function diffPng(a, b, { crop = false, maxW = Infinity, maxH = Infinity }
   const sameSize = A.width === B.width && A.height === B.height;
   if (!sameSize && !crop) return { sameSize, a: [A.width, A.height], b: [B.width, B.height] };
   const w = Math.min(A.width, B.width, maxW), h = Math.min(A.height, B.height, maxH);
-  let diff = 0, maxDelta = 0;
+  // the most common color of `a`: the editor's background
+  const counts = new Map();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * A.width + x) * 4, c = (A.data[i] << 16) | (A.data[i + 1] << 8) | A.data[i + 2];
+    counts.set(c, (counts.get(c) ?? 0) + 1);
+  }
+  let bg = 0, most = -1;
+  for (const [c, n] of counts) if (n > most) { bg = c; most = n; }
+  let diff = 0, maxDelta = 0, backgroundDiffering = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = (y * A.width + x) * 4, j = (y * B.width + x) * 4;
     const d = Math.max(Math.abs(A.data[i] - B.data[j]), Math.abs(A.data[i + 1] - B.data[j + 1]), Math.abs(A.data[i + 2] - B.data[j + 2]));
-    if (d) { diff++; if (d > maxDelta) maxDelta = d; }
+    if (d) {
+      diff++; if (d > maxDelta) maxDelta = d;
+      if (((A.data[i] << 16) | (A.data[i + 1] << 8) | A.data[i + 2]) === bg) backgroundDiffering++;
+    }
   }
-  return { sameSize, compared: [w, h], pixels: w * h, differing: diff, maxDelta };
+  return { sameSize, compared: [w, h], pixels: w * h, differing: diff, maxDelta, background: `#${bg.toString(16).padStart(6, '0')}`, backgroundPixels: most, backgroundDiffering };
 }
