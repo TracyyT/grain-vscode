@@ -9,6 +9,8 @@ import type { PanelMessage, PanelState } from './spec';
 
 export interface PanelHost {
   extensionUri: vscode.Uri;
+  /** This extension's ID (publisher.name), for filtering VS Code's Settings screen. */
+  extensionId: string;
   userSettings(): UserSettings;
   installed(): boolean;
 }
@@ -40,7 +42,7 @@ export function openPanel(host: PanelHost): void {
         else if (m.type === 'reset' && valid(m.key)) await save(m.key, undefined);
         else if (m.type === 'preset' && m.preset in PRESETS) await save('preset', m.preset);
         else if (m.type === 'install') await vscode.commands.executeCommand('grain.install');
-        else if (m.type === 'openSettings') await vscode.commands.executeCommand('workbench.action.openSettings', '@ext:grain-dev.grain');
+        else if (m.type === 'openSettings') await vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${host.extensionId}`);
         else if (m.type === 'resetAll') {
           const choice = await vscode.window.showWarningMessage('Reset all Grain settings to the preset?', { modal: true, detail: 'Every Grain setting you changed goes back to the preset\'s value. The chosen preset is kept.' }, 'Reset');
           if (choice === 'Reset') for (const key of SETTINGS) if (key !== 'preset') await save(key, undefined);

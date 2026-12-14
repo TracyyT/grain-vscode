@@ -21,7 +21,7 @@ function fakeApp() {
   const helper = path.join(contents, 'Frameworks', 'Code Helper.app', 'Contents', 'MacOS', 'Code Helper');
   fs.mkdirSync(path.dirname(helper), { recursive: true });
   fs.writeFileSync(helper, '');
-  const ext = path.join(root, 'extensions', 'grain-dev.grain-0.1.0');
+  const ext = path.join(root, 'extensions', 'tracyyt.grain-0.1.0');
   fs.mkdirSync(ext, { recursive: true });
   return { root, appRoot, file, helper, ext, state: path.join(root, 'state') };
 }

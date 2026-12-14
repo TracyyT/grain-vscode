@@ -5,6 +5,7 @@ spike/phase0/results/
 dist/
 packages/vscode/LICENSE
 packages/vscode/README.md
+packages/vscode/CHANGELOG.md
 packages/vscode/.grain-installs.json
 packages/vscode/ACKNOWLEDGMENTS.md
 packages/vscode/e2e/results/

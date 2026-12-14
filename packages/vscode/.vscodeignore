@@ -1,7 +1,9 @@
-# Only the built extension goes into the .vsix: dist/, package.json, README, LICENSE, ACKNOWLEDGMENTS
+# Only the built extension goes into the .vsix: dist/, package.json, the icon, README, CHANGELOG, LICENSE, ACKNOWLEDGMENTS
 **
 !dist/**
 !package.json
+!media/icon.png
 !README.md
+!CHANGELOG.md
 !LICENSE
 !ACKNOWLEDGMENTS.md

@@ -18,7 +18,9 @@ fs.mkdirSync(OUT, { recursive: true });
 const SETTINGS = path.join(USER_DATA, 'User', 'settings.json');
 // The sandbox's own settings, without any Grain values left from manual testing (the test sets those itself).
 const BASE_SETTINGS = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(SETTINGS, 'utf8'))).filter(([k]) => !k.startsWith('grain.')));
-const STATE_DIR = path.join(USER_DATA, 'User', 'globalStorage', 'grain-dev.grain');
+// the extension's own storage folder is named after its ID (publisher.name)
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(EXT, 'package.json'), 'utf8'));
+const STATE_DIR = path.join(USER_DATA, 'User', 'globalStorage', `${MANIFEST.publisher}.${MANIFEST.name}`.toLowerCase());
 const GLOBAL_STATE_DB = path.join(USER_DATA, 'User', 'globalStorage', 'state.vscdb');
 const CONFIG_FILE = path.join(WORKBENCH_DIR, 'grain', 'grain-config.json');
 const MAIN_HTML = '/Applications/Visual Studio Code.app/Contents/Resources/app/out/vs/code/electron-browser/workbench/workbench.html';
