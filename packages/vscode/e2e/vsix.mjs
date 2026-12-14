@@ -13,7 +13,7 @@ import { apply, restore, status } from '../src/patcher.ts';
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, '..', 'package.json'), 'utf8'));
 const VSIX = path.join(ROOT, '..', `${PKG.name}-${PKG.version}.vsix`);
-const ID = `${PKG.publisher}.${PKG.name}`;
+const ID = `${PKG.publisher}.${PKG.name}`.toLowerCase();
 const STATE = path.join(USER_DATA, 'User', 'globalStorage', ID);
 const MAIN_HTML = '/Applications/Visual Studio Code.app/Contents/Resources/app/out/vs/code/electron-browser/workbench/workbench.html';
 const sha = (f) => (fs.existsSync(f) ? crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') : null);

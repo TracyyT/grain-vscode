@@ -79,6 +79,6 @@ await build({
   ssr: { noExternal: true, target: 'node' },
 });
 
-// the root README, LICENSE and ACKNOWLEDGMENTS also go into the extension package
-for (const f of ['README.md', 'LICENSE', 'ACKNOWLEDGMENTS.md']) fs.copyFileSync(path.join(root, '../..', f), path.join(root, f));
+// the root README, CHANGELOG, LICENSE and ACKNOWLEDGMENTS also go into the extension package
+for (const f of ['README.md', 'CHANGELOG.md', 'LICENSE', 'ACKNOWLEDGMENTS.md']) fs.copyFileSync(path.join(root, '../..', f), path.join(root, f));
 console.log(fs.readdirSync(dist).map((f) => `${f}  ${(fs.statSync(path.join(dist, f)).size / 1024).toFixed(1)} KiB`).join('\n'));

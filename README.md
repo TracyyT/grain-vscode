@@ -17,8 +17,7 @@ the leaves unfurl, the buds swell and each flower opens. It holds in full flower
 withdraws the way it came (flowers first, the stem last) and grows again, about every 27 s.
 With sprinkles on, it sheds only a few grains, fewer than the rose.
 
-> **Status: early (0.1.0).** Grain is not on the VS Code Marketplace yet. So far it has been
-> tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
+> **Status: preview (0.1.0).** So far Grain has been tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
 > [Which VS Code installations work](#which-vs-code-installations-work)) but not yet tested on
 > real machines.
 
@@ -83,9 +82,9 @@ VS Code, or:
 2. In the folder that holds `workbench.html` (see above), replace `workbench.html` with the
    copy in `grain/workbench.html.orig`. A second copy is in Grain's storage folder, named
    `workbench.<commit>.html`:
-   - macOS: `~/Library/Application Support/Code/User/globalStorage/grain-dev.grain/`
-   - Windows: `%APPDATA%\Code\User\globalStorage\grain-dev.grain\`
-   - Linux: `~/.config/Code/User/globalStorage/grain-dev.grain/`
+   - macOS: `~/Library/Application Support/Code/User/globalStorage/tracyyt.grain/`
+   - Windows: `%APPDATA%\Code\User\globalStorage\tracyyt.grain\`
+   - Linux: `~/.config/Code/User/globalStorage/tracyyt.grain/`
 3. Delete the `grain` folder next to `workbench.html`.
 
 Instead of step 2, you can also delete the one line in `workbench.html` that starts with
@@ -93,8 +92,22 @@ Instead of step 2, you can also delete the one line in `workbench.html` that sta
 
 ## Install
 
-Grain is installed from a `.vsix` package file. To build it, you need Node.js 22 or later;
-Grain itself needs VS Code 1.90 or later.
+Grain needs VS Code 1.90 or later. Install **Grain - 3D Editor Background** from the
+Extensions view (search for "Grain 3D Editor Background"), or from a terminal:
+
+```sh
+code --install-extension tracyyt.grain
+```
+
+Then open the Command Palette (⇧⌘P / Ctrl+Shift+P), run **Grain: Install into VS Code**,
+confirm, and reload the window.
+
+To uninstall, run **Grain: Remove from VS Code and Restore Original Files**, then uninstall
+the extension as usual.
+
+### Building from source
+
+To build the `.vsix` package file yourself, you need Node.js 22 or later:
 
 ```sh
 git clone https://github.com/TracyyT/grain-vscode.git
@@ -105,13 +118,7 @@ code --install-extension packages/vscode/grain-0.1.0.vsix
 ```
 
 You can also install the file from VS Code: open the Extensions view, click **…**, and choose
-**Install from VSIX…**.
-
-Then open the Command Palette (⇧⌘P / Ctrl+Shift+P), run **Grain: Install into VS Code**,
-confirm, and reload the window.
-
-To uninstall, run **Grain: Remove from VS Code and Restore Original Files**, then uninstall
-the extension as usual.
+**Install from VSIX…**. Then run **Grain: Install into VS Code** as above.
 
 ## Commands
 
@@ -177,8 +184,8 @@ These figures were measured in VS Code on a Mac with 135,000 particles at 20 fra
 
 | Folder | Contents |
 |---|---|
-| `packages/engine` | The particle engine: rose geometry, blooming, sprinkles, WebGL2 renderer. No VS Code dependency. |
-| `packages/vscode` | The VS Code extension, the injected script and the installer |
+| `packages/engine` | The particle engine: the rose and lily, blooming and growing, sprinkles, WebGL2 renderer. No VS Code dependency. |
+| `packages/vscode` | The VS Code extension, the injected script, the installer and the Marketplace icon (`media/`) |
 | `playground` | A browser page for trying every option live (`npm run dev`) |
 | `spike/phase0` | The original feasibility experiment |
 

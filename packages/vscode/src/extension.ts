@@ -159,6 +159,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('grain.toggleVisible', () => toggle(HIDDEN, 'Grain hidden', 'Grain shown')),
     vscode.commands.registerCommand('grain.openSettings', () => openPanel({
       extensionUri: context.extensionUri,
+      extensionId: context.extension.id,
       userSettings,
       installed: () => safeStatus()?.status === 'applied',
     })),

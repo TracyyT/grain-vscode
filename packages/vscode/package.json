@@ -1,9 +1,9 @@
 {
   "name": "grain",
-  "displayName": "Grain",
-  "description": "A slowly rotating 3D particle rose drawn behind your code. Your theme and settings stay unchanged.",
+  "displayName": "Grain - 3D Editor Background",
+  "description": "A slowly turning 3D flower (a rose or a growing lily) drawn in fine particles behind your code. Your theme and settings stay unchanged.",
   "version": "0.1.0",
-  "publisher": "grain-dev",
+  "publisher": "Tracyyt",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -16,16 +16,21 @@
   },
   "keywords": [
     "background",
+    "editor background",
+    "3d",
     "particles",
-    "rose",
     "flower",
+    "rose",
+    "lily",
     "animation",
+    "ambient",
     "webgl"
   ],
   "engines": {
     "vscode": "^1.90.0"
   },
   "categories": [
+    "Visualization",
     "Other"
   ],
   "main": "./dist/extension.js",
@@ -451,5 +456,12 @@
     "@types/vscode": "~1.90.0",
     "@vscode/vsce": "^4.1.1",
     "playwright-core": "^1.66.0"
-  }
+  },
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1f1f1f",
+    "theme": "dark"
+  },
+  "preview": true,
+  "pricing": "Free"
 }
