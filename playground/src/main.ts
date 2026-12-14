@@ -1,4 +1,4 @@
-import { GrainView, FLOWER_KINDS, readability, themePalette, color, PRESETS, DEFAULT_PRESET, type DeepPartial, type GrainOptions, type PresetName, type Rect } from '@grain/engine';
+import { GrainView, FLOWER_KINDS, isFlowerKind, readability, themePalette, color, PRESETS, DEFAULT_PRESET, type DeepPartial, type GrainOptions, type PresetName, type Rect } from '@grain/engine';
 import { SAMPLE, THEMES } from './presets';
 
 // ---------------------------------------------------------------------------- state
@@ -59,7 +59,7 @@ function toOptions(s: State): DeepPartial<GrainOptions> {
   const theme = THEMES[s.theme] ?? THEMES['dark-modern'];
   return {
     theme: { background: theme.background },
-    shape: { kind: s.kind === 'lily' ? 'lily' : 'rose', particles: s.particles, seed: s.seed, bloom: s.bloom, edges: s.edges, grain: s.grain, veins: s.veins, variation: s.variation, stem: s.stem, leaves: s.leaves, leafSize: s.leafSize, leafLift: s.leafLift, leafStalk: s.leafStalk, stemCurve: s.stemCurve, thorns: s.thorns },
+    shape: { kind: isFlowerKind(s.kind) ? s.kind : 'rose', particles: s.particles, seed: s.seed, bloom: s.bloom, edges: s.edges, grain: s.grain, veins: s.veins, variation: s.variation, stem: s.stem, leaves: s.leaves, leafSize: s.leafSize, leafLift: s.leafLift, leafStalk: s.leafStalk, stemCurve: s.stemCurve, thorns: s.thorns },
     bloom: { enabled: s.autoBloom, cycleSeconds: s.bloomCycle, min: s.bloomMin, max: s.bloomMax, holdSeconds: s.bloomHold },
     sprinkles: { enabled: s.sprinkles, amount: s.sprinkleAmount, lifetime: s.sprinkleLife, fallSpeed: s.sprinkleFall, size: s.sprinkleSize },
     motion: { secondsPerTurn: s.turn, direction: s.dir < 0 ? -1 : 1 },
@@ -272,7 +272,7 @@ const reset = Object.assign(document.createElement('button'), { textContent: `Re
 reset.addEventListener('click', () => { Object.assign(state, DEFAULT_STATE); renderCode(); view.pause(false); view.setOptions(toOptions(state)); view.setTextRects(textRects()); writeUrl(state); sync(); });
 const copy = Object.assign(document.createElement('button'), { textContent: 'Copy link' });
 copy.addEventListener('click', () => navigator.clipboard?.writeText(location.href));
-const regrow = Object.assign(document.createElement('button'), { textContent: 'Grow again', title: 'Replays the growth of plants that grow (the lily)' });
+const regrow = Object.assign(document.createElement('button'), { textContent: 'Grow again', title: 'Replays the growth of the plant' });
 regrow.addEventListener('click', () => view.regrow());
 buttons.append(reset, regrow, copy);
 panel.append(buttons);

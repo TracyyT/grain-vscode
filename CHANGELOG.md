@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- A new flower: a dandelion clock, with a globe of seeds, a small young globe on a second stem
+  and a rosette of toothed leaves. Its sprinkles drift down slowly, like seeds.
+- Every flower now grows: the rose, like the lily and the dandelion, rises from the ground,
+  holds in full flower, withdraws and grows again while it turns. The rose can still bloom
+  as well.
+
 ## 0.1.0
 
 First release, as a preview.

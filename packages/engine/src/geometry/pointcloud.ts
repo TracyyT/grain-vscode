@@ -39,6 +39,16 @@ export interface PointCloud {
   grow?: Float32Array;
 }
 
+/** Rescales a cloud's growth times to run 0..1, so its last particle arrives as the clock reaches 1. */
+export function normalizeGrowth(cloud: PointCloud): PointCloud {
+  const g = cloud.grow;
+  if (!g) return cloud;
+  let last = 0;
+  for (let i = 0; i < g.length; i += 4) last = Math.max(last, g[i]);
+  for (let i = 0; i < g.length; i += 4) if (g[i] >= 0) g[i] /= last || 1;
+  return cloud;
+}
+
 export class PointCloudBuilder {
   readonly data: Float32Array;
   readonly surface: Float32Array;
