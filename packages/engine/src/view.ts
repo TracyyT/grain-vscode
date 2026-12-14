@@ -154,7 +154,7 @@ export class GrainView {
     if (JSON.stringify(prev.shape) !== JSON.stringify(this.options.shape)) this.regenerate();
     this.sprinkles.setOptions(sprinklesFor(this.options.shape.kind, this.options.sprinkles));
     this.bloom.options = this.options.bloom;
-    if (JSON.stringify(prev.theme) !== JSON.stringify(this.options.theme) || JSON.stringify(prev.appearance) !== JSON.stringify(this.options.appearance)) this.updatePalette();
+    if (prev.shape.kind !== this.options.shape.kind || JSON.stringify(prev.theme) !== JSON.stringify(this.options.theme) || JSON.stringify(prev.appearance) !== JSON.stringify(this.options.appearance)) this.updatePalette();
     this.loop.fps = this.options.fps;
     this.measure();
     this.draw();
@@ -227,7 +227,7 @@ export class GrainView {
   }
 
   private updatePalette(): void {
-    this.palette = resolvePalette(this.options.theme.background, this.options.appearance);
+    this.palette = resolvePalette(this.options.theme.background, this.options.appearance, this.options.shape.kind);
   }
 
   private measure(): void {
@@ -308,10 +308,10 @@ export function densityCompensation(particles: number, unitPx: number): number {
   return Math.min(3, Math.max(0.35, REFERENCE_DENSITY / density));
 }
 
-/** Theme-derived palette for a background color, with the user's hue, saturation and explicit color overrides applied. */
-export function resolvePalette(background: string, appearance: Pick<GrainOptions['appearance'], 'hue' | 'saturation' | 'colors'>): Palette {
+/** Theme-derived palette for a background color and kind of flower, with the user's hue, saturation and explicit color overrides applied. */
+export function resolvePalette(background: string, appearance: Pick<GrainOptions['appearance'], 'hue' | 'saturation' | 'colors'>, kind?: unknown): Palette {
   const bg = parseColor(background) ?? [0.12, 0.12, 0.12, 1];
-  const p = themePalette(bg, { hue: appearance.hue, saturation: appearance.saturation });
+  const p = themePalette(bg, { hue: appearance.hue, saturation: appearance.saturation, natural: flowerKind(kind).natural });
   for (const [k, css] of Object.entries(appearance.colors ?? {})) {
     const c = css ? parseColor(css) : null;
     if (c) (p as unknown as Record<string, RGB>)[k] = [c[0], c[1], c[2]];

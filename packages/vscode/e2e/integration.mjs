@@ -248,7 +248,7 @@ await openFile(s.page, 'sample.ts');
 // (it has no version and falls back to the rose for flowers it does not know).
 const SCRIPT_FILE = path.join(WORKBENCH_DIR, 'grain', 'grain-inject.js');
 const ownScript = fs.readFileSync(path.join(EXT, 'dist', 'grain-inject.js'));
-for (const kind of ['dandelion', 'christmas-tree']) {
+for (const kind of ['dandelion', 'sunflower', 'christmas-tree']) {
   writeSettings({ 'grain.flower': kind });
   for (let i = 0; i < 40 && readConfig().options.shape.kind !== kind; i++) await sleep(25);
   const { extensionVersion, ...old } = readConfig();

@@ -5,12 +5,13 @@
  *   [3..5] unit normal        used for lighting; particles are lit like the surface they lie on
  *   [6]    tone               0..1 position within the material's gradient (e.g. petal base → rim)
  *   [7]    material           0 = petal, 1 = leaf / stem, 2 = ornament (tone 0, ⅓, ⅔, 1: Palette.ornaments[0] … [3]),
- *                               3 = pine (Palette.pine, darker toward tone 0)
+ *                               3 = pine (Palette.pine, darker toward tone 0),
+ *                               4 = seed (Palette.seed, darker toward tone 0)
  *   [8]    occlusion          0..1 ambient light reaching the particle (1 = fully open)
  */
 export const STRIDE = 9;
 
-export const Material = { Petal: 0, Foliage: 1, Ornament: 2, Pine: 3 } as const;
+export const Material = { Petal: 0, Foliage: 1, Ornament: 2, Pine: 3, Seed: 4 } as const;
 export type Material = (typeof Material)[keyof typeof Material];
 
 export interface Bounds {
