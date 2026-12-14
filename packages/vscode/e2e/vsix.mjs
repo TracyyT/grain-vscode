@@ -2,7 +2,7 @@
 //   install the .vsix → Grain is set up (as after "Grain: Install into VS Code") → the extension runs
 //   from the package and records the installation → uninstall the extension → restart VS Code →
 //   the uninstall script has restored workbench.html to the release checksum.
-// Usage: npm run package -w grain && node e2e/vsix.mjs
+// Usage: npm run package -w grain-3d && node e2e/vsix.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
