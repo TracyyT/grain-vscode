@@ -12,8 +12,8 @@
     "build": "npm run build -w playground",
     "test": "vitest run",
     "typecheck": "tsc -p packages/engine --noEmit && tsc -p playground --noEmit && tsc -p packages/vscode --noEmit",
-    "build:vscode": "npm run build -w grain",
-    "package:vscode": "npm run package -w grain"
+    "build:vscode": "npm run build -w grain-3d",
+    "package:vscode": "npm run package -w grain-3d"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

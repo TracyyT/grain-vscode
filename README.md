@@ -82,9 +82,9 @@ VS Code, or:
 2. In the folder that holds `workbench.html` (see above), replace `workbench.html` with the
    copy in `grain/workbench.html.orig`. A second copy is in Grain's storage folder, named
    `workbench.<commit>.html`:
-   - macOS: `~/Library/Application Support/Code/User/globalStorage/tracyyt.grain/`
-   - Windows: `%APPDATA%\Code\User\globalStorage\tracyyt.grain\`
-   - Linux: `~/.config/Code/User/globalStorage/tracyyt.grain/`
+   - macOS: `~/Library/Application Support/Code/User/globalStorage/tracyyt.grain-3d/`
+   - Windows: `%APPDATA%\Code\User\globalStorage\tracyyt.grain-3d\`
+   - Linux: `~/.config/Code/User/globalStorage/tracyyt.grain-3d/`
 3. Delete the `grain` folder next to `workbench.html`.
 
 Instead of step 2, you can also delete the one line in `workbench.html` that starts with
@@ -96,7 +96,7 @@ Grain needs VS Code 1.90 or later. Install **Grain - 3D Editor Background** from
 Extensions view (search for "Grain 3D Editor Background"), or from a terminal:
 
 ```sh
-code --install-extension tracyyt.grain
+code --install-extension tracyyt.grain-3d
 ```
 
 Then open the Command Palette (⇧⌘P / Ctrl+Shift+P), run **Grain: Install into VS Code**,
@@ -114,7 +114,7 @@ git clone https://github.com/TracyyT/grain-vscode.git
 cd grain-vscode
 npm install
 npm run package:vscode
-code --install-extension packages/vscode/grain-0.1.0.vsix
+code --install-extension packages/vscode/grain-3d-0.1.0.vsix
 ```
 
 You can also install the file from VS Code: open the Extensions view, click **…**, and choose
@@ -196,7 +196,7 @@ npm test                # unit tests
 npm run typecheck
 npm run dev             # playground at http://127.0.0.1:5173
 npm run build:vscode    # builds packages/vscode/dist
-npm run package:vscode  # builds packages/vscode/grain-0.1.0.vsix
+npm run package:vscode  # builds packages/vscode/grain-3d-0.1.0.vsix
 ```
 
 The scripts in `packages/vscode/e2e` drive a separate, copied VS Code app, never your main
