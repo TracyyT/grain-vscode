@@ -21,13 +21,17 @@ Prefer another flower? Choose one under Flower in Grain's settings:
 - **Dandelion**: a dandelion clock, a globe of seeds on a tall stem, with a small young globe
   beside it and a rosette of toothed leaves. As it grows, the seeds push out from the centre and each
   one's parachute opens. With sprinkles on, seeds drift slowly away.
+- **Sunflower**: a large golden head on a tall stem, its brown disc packed with florets in the
+  crossing spirals of a real sunflower, with a smaller head facing the other way and broad
+  heart-shaped leaves. The disc fills from its heart, then the petals unfurl around it. It is
+  golden on every theme unless you set a hue or petal color.
 - **Christmas tree**: stacked layers of pine green with snow along their rims, gold garland
   draped in swags around each layer, red and gold baubles hanging from the rims, small lights and
   a small star on top. It grows in one sweep from the ground up: the trunk, then each layer with
   its garland, lights and baubles, and the star last. The decorations use vivid colors (red and
   gold with the default colors) that follow the Hue and Saturation settings.
 
-> **Status: preview (0.3.1).** So far Grain has been tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
+> **Status: preview (0.4.0).** So far Grain has been tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
 > [Which VS Code installations work](#which-vs-code-installations-work)) but not yet tested on
 > real machines.
 
@@ -166,7 +170,7 @@ Each setting you leave at its default follows the chosen preset.
 | Size & Position | Flower size, Horizontal position, Vertical position |
 | Blooming | Auto-bloom, Cycle length, Most closed, Most open, Full-bloom hold (rose only) |
 | Sprinkles | Falling sprinkles, Amount, Size |
-| Flower | Flower (Rose, Lily, Dandelion or Christmas tree), Stem and flower stalks (with the rose's sepals and thorns), Leaves, Leaf size, Petal veins, Petal tones, Particles, Particle size |
+| Flower | Flower (Rose, Lily, Dandelion, Sunflower or Christmas tree), Stem and flower stalks (with the rose's sepals and thorns), Leaves, Leaf size, Petal veins, Petal tones, Particles, Particle size |
 | Colors | Opacity, Hue, Saturation, Petal / Petal edge / Leaf and stem colors (or match the theme) |
 | Motion | One turn every, Direction, Viewing angle, Frame rate |
 
@@ -181,7 +185,7 @@ Each setting you leave at its default follows the chosen preset.
 These figures were measured in VS Code on a Mac with 135,000 particles at 20 frames per second:
 
 - About 0.15 ms of JavaScript per frame. The blooming and growing motions are computed on the GPU.
-- The lily takes about 90 ms to build, the dandelion about 45 ms and the Christmas tree about 50 ms.
+- The sunflower takes about 130 ms to build, the lily about 90 ms, the dandelion about 45 ms and the Christmas tree about 50 ms.
 - About 65 ms to build the flower when VS Code starts. The flower appears a moment after
   VS Code starts its extensions, about a second after the window opens.
 - About 12% total CPU while animating (renderer and GPU process combined), and close to 0%
@@ -194,7 +198,7 @@ These figures were measured in VS Code on a Mac with 135,000 particles at 20 fra
 
 | Folder | Contents |
 |---|---|
-| `packages/engine` | The particle engine: the rose, lily, dandelion and Christmas tree, blooming and growing, sprinkles, WebGL2 renderer. No VS Code dependency. |
+| `packages/engine` | The particle engine: the rose, lily, dandelion, sunflower and Christmas tree, blooming and growing, sprinkles, WebGL2 renderer. No VS Code dependency. |
 | `packages/vscode` | The VS Code extension, the injected script, the installer and the Marketplace icon (`media/`) |
 | `playground` | A browser page for trying every option live (`npm run dev`) |
 | `spike/phase0` | The original feasibility experiment |

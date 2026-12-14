@@ -1,4 +1,4 @@
-import { GrainView, FLOWER_KINDS, isFlowerKind, readability, themePalette, color, PRESETS, DEFAULT_PRESET, type DeepPartial, type GrainOptions, type PresetName, type Rect } from '@grain/engine';
+import { GrainView, FLOWER_KINDS, flowerKind, isFlowerKind, readability, themePalette, color, PRESETS, DEFAULT_PRESET, type DeepPartial, type GrainOptions, type PresetName, type Rect } from '@grain/engine';
 import { SAMPLE, THEMES } from './presets';
 
 // ---------------------------------------------------------------------------- state
@@ -315,7 +315,7 @@ function refreshInfo(): void {
   );
   const theme = THEMES[state.theme];
   const bg = color.parseColor(theme.background)!;
-  const palette = themePalette(bg, { hue: state.autoHue ? 'auto' : state.hue, saturation: state.saturation });
+  const palette = themePalette(bg, { hue: state.autoHue ? 'auto' : state.hue, saturation: state.saturation, natural: flowerKind(state.kind).natural });
   const opacity = state.autoOpacity ? palette.opacity : state.opacity;
   const behindText = state.mask ? opacity * (1 - state.maskStrength) : opacity;
   const texts = [

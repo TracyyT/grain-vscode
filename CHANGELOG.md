@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- A new flower: a sunflower, with a large golden head whose florets spiral as in a real one, a
+  smaller head facing the other way and broad heart-shaped leaves. It is golden on every theme
+  unless you set a hue or petal color.
+
 ## 0.3.1
 
 - Fixed: after an update, a window still running the previous version could switch the flower

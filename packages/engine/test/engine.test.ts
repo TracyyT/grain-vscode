@@ -5,7 +5,7 @@ import {
   Sprinkles, SPRINKLE_DEFAULTS, sprinkleBounds,
   BLOOM_DEFAULTS, BloomCycle, bloomBounds, bloomHeadPoint, bloomLevel, petalOpenness,
   type ParametricSurface, type Scheduler,
-  createFlower, createLily, createDandelion, createChristmasTree, Material, GrowCycle, GROW, flowerKind, sprinklesFor,
+  createFlower, createLily, createDandelion, createSunflower, createChristmasTree, resolvePalette, Material, GrowCycle, GROW, flowerKind, sprinklesFor,
 } from '../src/index';
 import { _tepalForTest } from '../src/shapes/lily';
 
@@ -315,6 +315,54 @@ describe('christmas tree', () => {
   });
 });
 
+describe('sunflower', () => {
+  it('is deterministic, exact in count, finite and within its bounds, mostly petals and disc', () => {
+    const a = createSunflower({ particles: 20000, seed: 5 });
+    expect(a.count).toBe(20000);
+    expect(a.data).toEqual(createSunflower({ particles: 20000, seed: 5 }).data);
+    const { radius, yMin, yMax } = a.bounds;
+    let petals = 0, seeds = 0;
+    for (let i = 0; i < a.count; i++) {
+      const o = i * STRIDE;
+      for (let k = 0; k < 9; k++) expect(Number.isFinite(a.data[o + k])).toBe(true);
+      expect(Math.hypot(a.data[o], a.data[o + 2])).toBeLessThanOrEqual(radius + 1e-5);
+      expect(a.data[o + 1]).toBeGreaterThanOrEqual(yMin - 1e-5);
+      expect(a.data[o + 1]).toBeLessThanOrEqual(yMax + 1e-5);
+      expect(Math.hypot(a.data[o + 3], a.data[o + 4], a.data[o + 5])).toBeCloseTo(1, 2);
+      if (a.data[o + 7] === Material.Petal) petals++;
+      if (a.data[o + 7] === Material.Seed) seeds++;
+    }
+    expect(petals / a.count).toBeGreaterThan(0.4);
+    expect(seeds / a.count).toBeGreaterThan(0.1);
+  });
+
+  it('is about the rose\'s size, so placement works the same for both', () => {
+    const s = createSunflower({ particles: 20000 }).bounds, rose = createRose({ particles: 20000 }).bounds;
+    expect(s.radius / rose.radius).toBeGreaterThan(0.85);
+    expect(s.radius / rose.radius).toBeLessThan(1.3);
+    expect((s.yMax - s.yMin) / (rose.yMax - rose.yMin)).toBeGreaterThan(0.85);
+    expect((s.yMax - s.yMin) / (rose.yMax - rose.yMin)).toBeLessThan(1.2);
+  });
+
+  it('works without stem and leaves, and createFlower picks it', () => {
+    expect(createSunflower({ particles: 10000, stem: false, leaves: false }).count).toBe(10000);
+    expect(createFlower({ kind: 'sunflower', particles: 5000, seed: 3 }).data).toEqual(createSunflower({ particles: 5000, seed: 3 }).data);
+  });
+
+  it('is golden on every theme, unless the user chooses a hue or color; other flowers are unchanged', () => {
+    const auto = { hue: 'auto' as const, saturation: 1 };
+    for (const bg of ['#1f1f1f', '#ffffff', '#002b36']) {
+      const [r, g, b] = resolvePalette(bg, auto, 'sunflower').petalBase;
+      expect(r).toBeGreaterThan(g);
+      expect(g).toBeGreaterThan(b * 1.3);
+      expect(resolvePalette(bg, auto, 'rose')).toEqual(resolvePalette(bg, auto));
+    }
+    const lilac = resolvePalette('#1f1f1f', { hue: 280, saturation: 1 }, 'sunflower').petalBase;
+    expect(lilac[2]).toBeGreaterThan(lilac[1]);
+    expect(resolvePalette('#1f1f1f', { ...auto, colors: { petalBase: '#ff0000' } }, 'sunflower').petalBase).toEqual([1, 0, 0]);
+  });
+});
+
 describe('dandelion', () => {
   it('is deterministic, exact in count, finite and within its bounds', () => {
     const a = createDandelion({ particles: 20000, seed: 5 });
@@ -358,7 +406,7 @@ describe('dandelion', () => {
   });
 });
 
-describe.each(['rose', 'lily', 'dandelion', 'christmas-tree'] as const)('%s growth', (kind) => {
+describe.each(['rose', 'lily', 'dandelion', 'sunflower', 'christmas-tree'] as const)('%s growth', (kind) => {
   const cloud = createFlower({ kind, particles: 20000, seed: 2 });
   const g = cloud.grow!;
 
