@@ -2,6 +2,7 @@ import type { PointCloud } from '../geometry/pointcloud';
 import { createRose, ROSE_DEFAULTS, type RoseOptions } from './rose';
 import { createLily } from './lily';
 import { createDandelion } from './dandelion';
+import { createChristmasTree } from './christmas-tree';
 
 /**
  * The kinds of flower Grain can draw, and how each one moves:
@@ -16,6 +17,7 @@ export const FLOWER_KINDS = {
   rose: { label: 'Rose', turns: true, blooms: true, grows: true, yaw: 0, sprinkles: 1, fall: 1 },
   lily: { label: 'Lily', turns: true, blooms: false, grows: true, yaw: 3.25, sprinkles: 0.3, fall: 1 },
   dandelion: { label: 'Dandelion', turns: true, blooms: false, grows: true, yaw: 0.6, sprinkles: 0.45, fall: 0.4 },
+  'christmas-tree': { label: 'Christmas tree', turns: true, blooms: false, grows: true, yaw: 0.3, sprinkles: 0.5, fall: 0.6 },
 } as const;
 export type FlowerKind = keyof typeof FLOWER_KINDS;
 
@@ -41,5 +43,6 @@ export function sprinklesFor<T extends { amount: number; fallSpeed?: number }>(k
 export function createFlower(options: Partial<ShapeOptions> = {}): PointCloud {
   if (options.kind === 'lily') return createLily(options);
   if (options.kind === 'dandelion') return createDandelion(options);
+  if (options.kind === 'christmas-tree') return createChristmasTree(options);
   return createRose(options);
 }

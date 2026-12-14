@@ -85,7 +85,7 @@ export class Sprinkles {
     const minR = cloud.bounds.radius * (growing ? 0.25 : 0.6);
     for (let i = 0; i < cloud.count; i++) {
       const o = i * STRIDE;
-      const from = d[o + 7] === Material.Petal || (growing && d[o + 7] === Material.Foliage);
+      const from = d[o + 7] === Material.Petal || (growing && d[o + 7] !== Material.Ornament);   // a growing plant: its foliage too
       if (from && d[o + 6] > 0.9 && Math.hypot(d[o], d[o + 2]) > minR) idx.push(i);
     }
     this.sources = Uint32Array.from(idx);

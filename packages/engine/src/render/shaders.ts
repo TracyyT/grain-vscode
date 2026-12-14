@@ -32,6 +32,8 @@ uniform float uPointPx;     // device px at the pivot depth
 uniform float uDepthRange;  // model units; maps p.z to 0..1 for depth cues
 uniform vec3 uLight;
 uniform vec3 uPetalBase, uPetalRim, uLeafBase, uLeafTip;   // linear RGB
+uniform vec3 uOrnament0, uOrnament1, uOrnament2, uOrnament3;   // ornament colors (Material.Ornament), picked by tone
+uniform vec3 uPine;                                      // a Christmas tree's needles (Material.Pine)
 uniform float uWeightScale;
 uniform float uDeform;      // 1: blooming; head particles follow the deformed surface
 uniform float uBloom;       // bloom level, 0 = bud … 1 = the generated (static) rose
@@ -109,6 +111,8 @@ void main() {
   float fog = mix(0.42, 1.0, depth);
 
   vec3 color = aMaterial < 0.5 ? mix(uPetalBase, uPetalRim, aTone) : mix(uLeafBase, uLeafTip, aTone);
+  if (aMaterial > 2.5) color = uPine * (0.42 + 0.58 * aTone);                    // pine: darker deeper in
+  else if (aMaterial > 1.5) color = aTone < 0.17 ? uOrnament0 : aTone < 0.5 ? uOrnament1 : aTone < 0.83 ? uOrnament2 : uOrnament3;   // ornaments
   float w = light * fog * aOcclusion * coverage * uWeightScale * budWeight;
   vColor = vec4(color * w, w);
 }`;

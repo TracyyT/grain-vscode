@@ -2,6 +2,7 @@ export { GrainView, DEFAULTS, DEFAULT_LIGHT, densityCompensation, resolvePalette
 export { createRose, rosePoint, roseFrame, ROSE_DEFAULTS, THETA_MAX, HEAD_LIFT, type RoseOptions } from './shapes/rose';
 export { createLily } from './shapes/lily';
 export { createDandelion } from './shapes/dandelion';
+export { createChristmasTree } from './shapes/christmas-tree';
 export { createFlower, flowerKind, sprinklesFor, FLOWER_KINDS, SHAPE_DEFAULTS, isFlowerKind, type FlowerKind, type ShapeOptions } from './shapes/flower';
 export { tubeSurface, bezier, segment } from './geometry/tube';
 export { leafSurface, type LeafOptions } from './geometry/leaf';

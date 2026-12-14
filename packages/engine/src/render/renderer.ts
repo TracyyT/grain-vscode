@@ -21,7 +21,7 @@ export interface FrameParams {
   pointSize: number;
   depthRange: number;
   light: [number, number, number];
-  colors: { petalBase: RGB; petalRim: RGB; leafBase: RGB; leafTip: RGB };
+  colors: { petalBase: RGB; petalRim: RGB; leafBase: RGB; leafTip: RGB; ornaments?: [RGB, RGB, RGB, RGB]; pine?: RGB };
   opacity: number;
   exposure: number;
   /** 0 disables masking. */
@@ -263,6 +263,12 @@ export class ParticleRenderer {
     gl.uniform3fv(u.uPetalRim, toLinear(f.colors.petalRim));
     gl.uniform3fv(u.uLeafBase, toLinear(f.colors.leafBase));
     gl.uniform3fv(u.uLeafTip, toLinear(f.colors.leafTip));
+    const orn = f.colors.ornaments ?? [f.colors.petalBase, f.colors.petalRim, f.colors.leafTip, f.colors.petalRim];
+    gl.uniform3fv(u.uOrnament0, toLinear(orn[0]));
+    gl.uniform3fv(u.uOrnament1, toLinear(orn[1]));
+    gl.uniform3fv(u.uOrnament2, toLinear(orn[2]));
+    gl.uniform3fv(u.uOrnament3, toLinear(orn[3]));
+    gl.uniform3fv(u.uPine, toLinear(f.colors.pine ?? f.colors.leafTip));
     gl.uniform1f(u.uWeightScale, weightScale);
     const deform = f.bloom !== undefined && this.hasSurface;
     gl.uniform1f(u.uDeform, deform ? 1 : 0);

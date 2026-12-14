@@ -5,7 +5,7 @@ import {
   Sprinkles, SPRINKLE_DEFAULTS, sprinkleBounds,
   BLOOM_DEFAULTS, BloomCycle, bloomBounds, bloomHeadPoint, bloomLevel, petalOpenness,
   type ParametricSurface, type Scheduler,
-  createFlower, createLily, createDandelion, Material, GrowCycle, GROW, flowerKind, sprinklesFor,
+  createFlower, createLily, createDandelion, createChristmasTree, Material, GrowCycle, GROW, flowerKind, sprinklesFor,
 } from '../src/index';
 import { _tepalForTest } from '../src/shapes/lily';
 
@@ -249,6 +249,72 @@ describe('lily', () => {
   });
 });
 
+describe('christmas tree', () => {
+  it('is deterministic, exact in count, finite and within its bounds', () => {
+    const a = createChristmasTree({ particles: 20000, seed: 5 });
+    expect(a.count).toBe(20000);
+    expect(a.data).toEqual(createChristmasTree({ particles: 20000, seed: 5 }).data);
+    const { radius, yMin, yMax } = a.bounds;
+    let ornaments = 0;
+    for (let i = 0; i < a.count; i++) {
+      const o = i * STRIDE;
+      for (let k = 0; k < 9; k++) expect(Number.isFinite(a.data[o + k])).toBe(true);
+      expect(Math.hypot(a.data[o], a.data[o + 2])).toBeLessThanOrEqual(radius + 1e-5);
+      expect(a.data[o + 1]).toBeGreaterThanOrEqual(yMin - 1e-5);
+      expect(a.data[o + 1]).toBeLessThanOrEqual(yMax + 1e-5);
+      expect(Math.hypot(a.data[o + 3], a.data[o + 4], a.data[o + 5])).toBeCloseTo(1, 2);
+      if (a.data[o + 7] === Material.Ornament) ornaments++;
+    }
+    // garland, baubles, lights, star and snow: a clear share, in red, gold and snow
+    expect(ornaments / a.count).toBeGreaterThan(0.15);
+    const tones = new Set<number>();
+    for (let i = 0; i < a.count; i++) if (a.data[i * STRIDE + 7] === Material.Ornament) tones.add(a.data[i * STRIDE + 6]);
+    expect(tones.size).toBe(3);
+  });
+
+  it('is about the rose\'s size, so placement works the same for both', () => {
+    const t = createChristmasTree({ particles: 20000 }).bounds, rose = createRose({ particles: 20000 }).bounds;
+    expect(t.radius / rose.radius).toBeGreaterThan(0.85);
+    expect(t.radius / rose.radius).toBeLessThan(1.3);
+    expect((t.yMax - t.yMin) / (rose.yMax - rose.yMin)).toBeGreaterThan(0.85);
+    expect((t.yMax - t.yMin) / (rose.yMax - rose.yMin)).toBeLessThan(1.2);
+  });
+
+  it('grows from the bottom up in one front, everything at a height together, the star last', () => {
+    const c = createChristmasTree({ particles: 20000, seed: 2 }), g = c.grow!, { yMin, yMax } = c.bounds;
+    const bands = Array.from({ length: 5 }, () => ({ orn: 0, ornN: 0, all: 0, n: 0 }));
+    let top = 0;
+    for (let i = 0; i < c.count; i++) {
+      const y = c.data[i * STRIDE + 1], t = g[i * 4];
+      const b = bands[Math.min(4, Math.floor(((y - yMin) / (yMax - yMin)) * 5))];
+      b.all += t; b.n++;
+      if (c.data[i * STRIDE + 7] === Material.Ornament) { b.orn += t; b.ornN++; }
+      if (y > yMax - 0.1) top = Math.max(top, t);
+    }
+    const mean = bands.map((b) => b.all / b.n);
+    for (let k = 1; k < 5; k++) expect(mean[k]).toBeGreaterThan(mean[k - 1] + 0.1);
+    // decorations come in with the pine at their height, not in a later pass
+    for (const b of bands) if (b.ornN > 50) expect(Math.abs(b.orn / b.ornN - b.all / b.n)).toBeLessThan(0.12);
+    expect(top).toBeGreaterThan(0.95);
+  });
+
+  it('createFlower picks it', () => {
+    expect(createFlower({ kind: 'christmas-tree', particles: 5000, seed: 3 }).data).toEqual(createChristmasTree({ particles: 5000, seed: 3 }).data);
+    expect(flowerKind('christmas-tree')).toMatchObject({ turns: true, blooms: false, grows: true });
+  });
+
+  it('the palette has vivid ornament colors and snow, and a pine green richer than the leaves', () => {
+    for (const bg of [[0.12, 0.12, 0.12], [1, 1, 1]] as const) {
+      const p = themePalette([...bg]);
+      const chroma = (c: number[]) => Math.max(...c) - Math.min(...c);
+      expect(p.ornaments).toHaveLength(4);
+      for (const c of p.ornaments.slice(0, 3)) expect(chroma(c)).toBeGreaterThan(chroma(p.petalBase));   // red, gold, blue
+      expect(chroma(p.ornaments[3])).toBeLessThan(chroma(p.ornaments[0]) / 2);                           // snow: nearly white
+      expect(chroma(p.pine)).toBeGreaterThan(chroma(p.leafBase));
+    }
+  });
+});
+
 describe('dandelion', () => {
   it('is deterministic, exact in count, finite and within its bounds', () => {
     const a = createDandelion({ particles: 20000, seed: 5 });
@@ -292,7 +358,7 @@ describe('dandelion', () => {
   });
 });
 
-describe.each(['rose', 'lily', 'dandelion'] as const)('%s growth', (kind) => {
+describe.each(['rose', 'lily', 'dandelion', 'christmas-tree'] as const)('%s growth', (kind) => {
   const cloud = createFlower({ kind, particles: 20000, seed: 2 });
   const g = cloud.grow!;
 
@@ -308,15 +374,17 @@ describe.each(['rose', 'lily', 'dandelion'] as const)('%s growth', (kind) => {
     expect(max).toBeCloseTo(1, 5);
   });
 
-  it('grows from the ground up: low particles first, petals last', () => {
+  it('grows from the ground up: the plant near the ground first, the flower last', () => {
     let low = 0, lowN = 0, petals = 0, petalN = 0;
     for (let i = 0; i < cloud.count; i++) {
       const y = cloud.data[i * STRIDE + 1];
-      if (y < cloud.bounds.yMin + 0.5) { low += g[i * 4]; lowN++; }
-      if (cloud.data[i * STRIDE + 7] === Material.Petal) { petals += g[i * 4]; petalN++; }
+      const m = cloud.data[i * STRIDE + 7], green = m === Material.Foliage || m === Material.Pine;
+      if (y < cloud.bounds.yMin + 0.5 && green) { low += g[i * 4]; lowN++; }   // the plant near the ground
+      if (!green) { petals += g[i * 4]; petalN++; }   // the flower: petals, seeds or ornaments
     }
     expect(low / lowN).toBeLessThan(0.25);
-    expect(petals / petalN).toBeGreaterThan(0.5);
+    // the tree's decorations rise with the pine around them (see its own growth test)
+    if (kind !== 'christmas-tree') expect(petals / petalN).toBeGreaterThan(0.5);
   });
 });
 
