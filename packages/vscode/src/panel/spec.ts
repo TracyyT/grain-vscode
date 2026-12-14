@@ -43,7 +43,7 @@ export const SECTIONS: Section[] = [
   {
     title: 'Blooming',
     enabledBy: 'bloom.enabled',
-    onlyFor: { key: 'flower', value: 'rose', note: 'Only the rose blooms. The lily grows, holds in flower and withdraws on its own cycle.' },
+    onlyFor: { key: 'flower', value: 'rose', note: 'Only the rose blooms. Every flower grows, holds and withdraws on its own cycle.' },
     controls: [
       { key: 'bloom.enabled', kind: 'switch', label: 'Auto-bloom' },
       { key: 'bloom.cycleSeconds', kind: 'slider', label: 'Cycle length', min: 15, max: 600, step: 5, unit: 's' },
@@ -64,7 +64,7 @@ export const SECTIONS: Section[] = [
   {
     title: 'Flower',
     controls: [
-      { key: 'flower', kind: 'choice', label: 'Flower', options: [['rose', 'Rose'], ['lily', 'Lily']] },
+      { key: 'flower', kind: 'choice', label: 'Flower', options: [['rose', 'Rose'], ['lily', 'Lily'], ['dandelion', 'Dandelion']] },
       { key: 'showStem', kind: 'switch', label: 'Stem and flower stalks' },
       { key: 'showLeaves', kind: 'switch', label: 'Leaves' },
       { key: 'leafSize', kind: 'slider', label: 'Leaf size', min: 60, max: 160, step: 5, unit: '%' },

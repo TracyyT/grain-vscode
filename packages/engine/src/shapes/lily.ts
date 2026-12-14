@@ -1,5 +1,5 @@
 import { mulberry32, gaussian, type Rng } from '../math/random';
-import { PointCloudBuilder, Material, type PointCloud } from '../geometry/pointcloud';
+import { PointCloudBuilder, Material, normalizeGrowth, type PointCloud } from '../geometry/pointcloud';
 import { sampleSurface, areaElement, type ParametricSurface } from '../geometry/surface';
 import { leafSurface } from '../geometry/leaf';
 import { tubeSurface, bezier, segment } from '../geometry/tube';
@@ -344,13 +344,7 @@ export function createLily(options: Partial<RoseOptions> = {}): PointCloud {
     const tepal = tepalSurface(F.center, F.frame, F.turn, { length: 0.63 * BLOOM_SIZE, width: 0.15 * BLOOM_SIZE, beta0: 0.5, beta1, cup: 0.14, ruffle: 0.06 }, 0);
     sampleSurface(tepal, builder.capacity - builder.count, rng, ({ p, n, u }) => petal(p, n, smoothstep(0.04, 0.6, u), 0.8, u));
   }
-  // growth times run 0..1: the last particle arrives as the clock reaches 1
-  const cloud = builder.build();
-  const g = cloud.grow!;
-  let last = 0;
-  for (let i = 0; i < g.length; i += 4) last = Math.max(last, g[i]);
-  for (let i = 0; i < g.length; i += 4) g[i] /= last || 1;
-  return cloud;
+  return normalizeGrowth(builder.build());
 }
 
 /** @internal one tepal, for tests of its derivatives */

@@ -1,6 +1,7 @@
 import type { PointCloud } from '../geometry/pointcloud';
 import { createRose, ROSE_DEFAULTS, type RoseOptions } from './rose';
 import { createLily } from './lily';
+import { createDandelion } from './dandelion';
 
 /**
  * The kinds of flower Grain can draw, and how each one moves:
@@ -9,10 +10,12 @@ import { createLily } from './lily';
  *   blooms  can open and close (the blooming cycle)
  *   grows   rises from the ground up, holds, withdraws and grows again (see animation/grow.ts)
  *   sprinkles  how many sprinkles fall, relative to the rose (scales the Amount setting)
+ *   fall    how fast they fall, relative to the Fall speed setting (dandelion seeds drift slowly)
  */
 export const FLOWER_KINDS = {
-  rose: { label: 'Rose', turns: true, blooms: true, grows: false, yaw: 0, sprinkles: 1 },
-  lily: { label: 'Lily', turns: true, blooms: false, grows: true, yaw: 3.25, sprinkles: 0.3 },
+  rose: { label: 'Rose', turns: true, blooms: true, grows: true, yaw: 0, sprinkles: 1, fall: 1 },
+  lily: { label: 'Lily', turns: true, blooms: false, grows: true, yaw: 3.25, sprinkles: 0.3, fall: 1 },
+  dandelion: { label: 'Dandelion', turns: true, blooms: false, grows: true, yaw: 0.6, sprinkles: 0.45, fall: 0.4 },
 } as const;
 export type FlowerKind = keyof typeof FLOWER_KINDS;
 
@@ -28,12 +31,15 @@ export const flowerKind = (kind: unknown) => FLOWER_KINDS[isFlowerKind(kind) ? k
 
 export const isFlowerKind = (v: unknown): v is FlowerKind => typeof v === 'string' && Object.hasOwn(FLOWER_KINDS, v);
 
-/** Sprinkle options for a kind of flower: the lily lets fall only a few. */
-export function sprinklesFor<T extends { amount: number }>(kind: unknown, options: T): T {
-  return { ...options, amount: options.amount * flowerKind(kind).sprinkles };
+/** Sprinkle options for a kind of flower: the lily lets fall only a few, the dandelion's drift down slowly. */
+export function sprinklesFor<T extends { amount: number; fallSpeed?: number }>(kind: unknown, options: T): T {
+  const k = flowerKind(kind);
+  return { ...options, amount: options.amount * k.sprinkles, ...(options.fallSpeed === undefined ? {} : { fallSpeed: options.fallSpeed * k.fall }) };
 }
 
 /** Builds the point cloud for the chosen flower (an unknown kind draws the rose). */
 export function createFlower(options: Partial<ShapeOptions> = {}): PointCloud {
-  return options.kind === 'lily' ? createLily(options) : createRose(options);
+  if (options.kind === 'lily') return createLily(options);
+  if (options.kind === 'dandelion') return createDandelion(options);
+  return createRose(options);
 }

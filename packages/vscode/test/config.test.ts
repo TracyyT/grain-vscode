@@ -47,6 +47,7 @@ describe('buildConfig', () => {
   it('chooses the flower, drawing the rose for anything unknown', () => {
     expect(buildConfig({}, OFF).options.shape.kind).toBe('rose');
     expect(buildConfig({ flower: 'lily' }, OFF).options.shape.kind).toBe('lily');
+    expect(buildConfig({ flower: 'dandelion' }, OFF).options.shape.kind).toBe('dandelion');
     expect(buildConfig({ flower: 'tulip' }, OFF).options.shape.kind).toBe('rose');
     expect(buildConfig({ flower: 'toString' }, OFF).options.shape.kind).toBe('rose');
     expect(settingDefaults('classic-rose').flower).toBe('rose');

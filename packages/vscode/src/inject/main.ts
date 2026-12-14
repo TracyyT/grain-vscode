@@ -9,15 +9,15 @@
  *     background and its text layer, and makes the editor's second, duplicate
  *     background layer transparent on those editors only, so the theme background
  *     shows through unchanged;
- *   - draws the turning particle flower (the lily also grows up from the ground, holds,
- *     withdraws and grows again),
+ *   - draws the turning particle flower, which grows up from the ground, holds,
+ *     withdraws and grows again,
  *     its optional blooming cycle and falling sprinkles,
  *     into those canvases with WebGL2.
  *
  * No network requests (the only fetch is the local settings file), no eval, no innerHTML.
  * If anything fails, Grain removes itself and the editor stays exactly as VS Code drew it.
  *
- * Flowers: a rose or a lily. Rose surface after Paul Nylander, "Rose-Shaped Parametric Surface" (2006),
+ * Flowers: a rose, a lily or a dandelion. Rose surface after Paul Nylander, "Rose-Shaped Parametric Surface" (2006),
  * https://nylander.wordpress.com/2006/06/21/rose-shaped-parametric-surface/ (see ACKNOWLEDGMENTS.md).
  */
 import {
@@ -139,7 +139,7 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
       sprinkles = new Sprinkles(cloud, sprinklesFor(c.options.shape.kind, c.options.sprinkles), c.options.shape.seed + 4);
     }
     sprinkles?.setOptions(sprinklesFor(c.options.shape.kind, c.options.sprinkles));
-    // only some flowers can bloom (the lily is always drawn open)
+    // only the rose can bloom
     const kind = flowerKind(c.options.shape.kind);
     const canBloom = kind.blooms;
     loop.setPaused('still', false);   // re-checked on the next frame

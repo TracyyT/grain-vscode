@@ -1,5 +1,5 @@
 import { mulberry32, gaussian, type Rng } from '../math/random';
-import { PointCloudBuilder, Material, type PointCloud } from '../geometry/pointcloud';
+import { PointCloudBuilder, Material, normalizeGrowth, type PointCloud } from '../geometry/pointcloud';
 import { sampleSurface, type ParametricSurface } from '../geometry/surface';
 import { leafSurface } from '../geometry/leaf';
 
@@ -133,6 +133,11 @@ function headSurface(theta0: number): ParametricSurface {
   };
 }
 
+/** Bottom of the stem (its centre line at s = 1). */
+const STEM_BOTTOM = HEAD_LIFT - 0.06 - 2.3;
+/** How far a stem particle rises into place while growing. */
+const RISE = 0.3;
+
 /** The point on the stem's centre line at s ∈ [0,1] (0 = just under the head). */
 function stemCenter(s: number, out: number[], curve = 0): void {
   out[0] = 0.07 * Math.sin(s * PI * 1.15) - 0.02 * s;
@@ -204,6 +209,24 @@ export function createRose(options: Partial<RoseOptions> = {}): PointCloud {
   const total = parts.head + parts.stem + parts.sepals + parts.leaves + thornShare;
   const share = (f: number) => Math.round((o.particles * f) / total);
 
+  /**
+   * Growing (see animation/grow.ts), as the lily does: the stem rises from the ground, the leaves
+   * unfurl as it passes them, the sepals part, and the head opens from its heart outward.
+   * `grows` gives the growth time of a particle at u and the anchor it grows out of
+   * (null: it rises into place from a little below). Growth has its own random stream, so the
+   * rose's shape is the same as when it did not grow.
+   */
+  const growRng = mulberry32(o.seed ^ 0x5bd1e995);
+  let grows: { at: (u: number) => number; from: number[] | null } = { at: () => 0, from: null };
+  const timed = (x: number, y: number, z: number, u: number) => {
+    const a = grows.from ?? [x, Math.max(STEM_BOTTOM, y - RISE), z];
+    builder.grow(grows.at(u) + 0.015 * growRng(), a[0], a[1], a[2]);
+  };
+  /** When the stem's growing tip passes s (0 = just under the head, 1 = the ground). */
+  const stemTime = (s: number) => 0.4 * (1 - Math.min(1, Math.max(0, s)));
+  const HEAD_HEART = [0, HEAD_LIFT + 0.05, 0];
+  const opens = (x: number, t: number) => 0.46 + 0.16 * ((THETA_MAX - t) / (THETA_MAX - theta0)) + 0.3 * x;
+
   // ---- head ----
   const head = headSurface(theta0);
   const thetaSpan = THETA_MAX - theta0;
@@ -217,6 +240,7 @@ export function createRose(options: Partial<RoseOptions> = {}): PointCloud {
     const outer = (THETA_MAX - t) / thetaSpan;                        // 0 = innermost, 1 = outermost petal
     const occlusion = (0.42 + 0.58 * smoothstep(0.0, 0.75, x)) * (0.72 + 0.28 * outer) * petalShade(t);
     builder.push(p[0] + n[0] * j, p[1] + n[1] * j, p[2] + n[2] * j, n[0], n[1], n[2], smoothstep(0.05, 1, x), Material.Petal, occlusion, x, t, j);
+    builder.grow(opens(x, t) + 0.015 * growRng(), HEAD_HEART[0], HEAD_HEART[1], HEAD_HEART[2]);
   }, (x, t) => {
     const frac = mod(3.6 * t, TAU) / TAU;                             // position across the petal, 0..1
     const seam = Math.min(frac, 1 - frac);
@@ -230,12 +254,17 @@ export function createRose(options: Partial<RoseOptions> = {}): PointCloud {
     sampleSurface(s, count, rng, ({ p, n, u, v }) => {
       const j = gaussian(rng) * o.grain * 0.7;
       builder.push(p[0] + n[0] * j, p[1] + n[1] * j, p[2] + n[2] * j, n[0], n[1], n[2], tone(u, v), Material.Foliage, 0.85);
+      timed(p[0], p[1], p[2], u);
     }, edge);
 
-  if (parts.stem) foliage(stemSurface(curve), share(parts.stem), () => 1, (s) => 0.25 + 0.3 * s);
+  if (parts.stem) {
+    grows = { at: stemTime, from: null };
+    foliage(stemSurface(curve), share(parts.stem), () => 1, (s) => 0.25 + 0.3 * s);
+  }
 
   if (parts.sepals) {
     const per = Math.round(share(parts.sepals) / 5);
+    grows = { at: (u) => 0.4 + 0.1 * u, from: [0, HEAD_LIFT - 0.03, 0] };
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * TAU + 0.4;
       const sep = leafSurface({
@@ -276,6 +305,8 @@ export function createRose(options: Partial<RoseOptions> = {}): PointCloud {
       const tangent = (u: number) => normalize([d[0], d[1] - 2 * droop * u, d[2]]);
       const side = normalize([d[2], 0, -d[0]]);   // horizontal, perpendicular to the rachis
       const rachis = leafSurface({ base: at(0), direction: d, length: L.len, width: 0.012, droop, fold: 0, serration: 0 });
+      const unfurls = stemTime(L.s) + 0.03;
+      grows = { at: (u) => unfurls + 0.06 * u, from: at(0) };
       foliage(rachis, Math.round(perLeaf * 0.08), () => 1, () => 0.3);
       const t1 = tangent(1), tm = tangent(0.55);
       const leaflets = [
@@ -285,6 +316,7 @@ export function createRose(options: Partial<RoseOptions> = {}): PointCloud {
       ];
       for (const f of leaflets) {
         const leaflet = leafSurface({ base: f.base, direction: f.dir, length: f.len, width: f.w, droop: 0.22, fold: 0.3, serration: 0.35, stalk: 0.06 });
+        grows = { at: (u) => unfurls + 0.06 + 0.12 * u, from: f.base };
         foliage(leaflet, Math.round(perLeaf * f.share), veinDensity, leafTone);
       }
     }
@@ -300,6 +332,7 @@ export function createRose(options: Partial<RoseOptions> = {}): PointCloud {
       const r = 0.021 + 0.006 * sAt;
       const outward: [number, number, number] = [Math.cos(ang), 0, Math.sin(ang)];
       const base = [c[0] + outward[0] * r * 0.8, c[1], c[2] + outward[2] * r * 0.8];
+      grows = { at: (u) => stemTime(sAt) + 0.02 + 0.04 * u, from: base };
       foliage(thornSurface(base, outward, 0.14 + 0.015 * Math.sin(k * 1.7), 0.034), per, () => 1, (u) => 0.35 + 0.45 * u);
     }
   }
@@ -308,9 +341,10 @@ export function createRose(options: Partial<RoseOptions> = {}): PointCloud {
   if (!builder.full) {
     sampleSurface(head, builder.capacity - builder.count, rng, ({ p, n, u: x, v: t }) => {
       builder.push(p[0], p[1], p[2], n[0], n[1], n[2], smoothstep(0.05, 1, x), Material.Petal, 0.8, x, t, 0);
+      builder.grow(opens(x, t), HEAD_HEART[0], HEAD_HEART[1], HEAD_HEART[2]);
     });
   }
-  return builder.build();
+  return normalizeGrowth(builder.build());
 }
 
 function normalize(v: [number, number, number]): [number, number, number] {

@@ -5,7 +5,7 @@ import {
   Sprinkles, SPRINKLE_DEFAULTS, sprinkleBounds,
   BLOOM_DEFAULTS, BloomCycle, bloomBounds, bloomHeadPoint, bloomLevel, petalOpenness,
   type ParametricSurface, type Scheduler,
-  createFlower, createLily, Material, GrowCycle, GROW, flowerKind, sprinklesFor,
+  createFlower, createLily, createDandelion, Material, GrowCycle, GROW, flowerKind, sprinklesFor,
 } from '../src/index';
 import { _tepalForTest } from '../src/shapes/lily';
 
@@ -249,8 +249,51 @@ describe('lily', () => {
   });
 });
 
-describe('lily growth', () => {
-  const cloud = createLily({ particles: 20000, seed: 2 });
+describe('dandelion', () => {
+  it('is deterministic, exact in count, finite and within its bounds', () => {
+    const a = createDandelion({ particles: 20000, seed: 5 });
+    expect(a.count).toBe(20000);
+    expect(a.data).toEqual(createDandelion({ particles: 20000, seed: 5 }).data);
+    expect(a.surface).toBeUndefined();          // the dandelion doesn't bloom
+    const { radius, yMin, yMax } = a.bounds;
+    let seeds = 0;
+    for (let i = 0; i < a.count; i++) {
+      const o = i * STRIDE;
+      for (let k = 0; k < 9; k++) expect(Number.isFinite(a.data[o + k])).toBe(true);
+      expect(Math.hypot(a.data[o], a.data[o + 2])).toBeLessThanOrEqual(radius + 1e-5);
+      expect(a.data[o + 1]).toBeGreaterThanOrEqual(yMin - 1e-5);
+      expect(a.data[o + 1]).toBeLessThanOrEqual(yMax + 1e-5);
+      expect(Math.hypot(a.data[o + 3], a.data[o + 4], a.data[o + 5])).toBeCloseTo(1, 2);
+      if (a.data[o + 7] === Material.Petal) seeds++;
+    }
+    expect(seeds / a.count).toBeGreaterThan(0.6);
+  });
+
+  it('is about the rose\'s size, so placement works the same for both', () => {
+    const d = createDandelion({ particles: 20000 }).bounds, rose = createRose({ particles: 20000 }).bounds;
+    expect(d.radius / rose.radius).toBeGreaterThan(0.85);
+    expect(d.radius / rose.radius).toBeLessThan(1.3);
+    expect((d.yMax - d.yMin) / (rose.yMax - rose.yMin)).toBeGreaterThan(0.85);
+    expect((d.yMax - d.yMin) / (rose.yMax - rose.yMin)).toBeLessThan(1.2);
+  });
+
+  it('opens its seeds last: the parachutes arrive after the stem and leaves', () => {
+    const c = createDandelion({ particles: 20000, seed: 2 }), g = c.grow!;
+    let seeds = 0, seedN = 0, green = 0, greenN = 0;
+    for (let i = 0; i < c.count; i++) {
+      if (c.data[i * STRIDE + 7] === Material.Petal) { seeds += g[i * 4]; seedN++; } else { green += g[i * 4]; greenN++; }
+    }
+    expect(seeds / seedN).toBeGreaterThan(green / greenN + 0.3);
+  });
+
+  it('without stem and leaves is all seed head, and createFlower picks the kind', () => {
+    expect(createDandelion({ particles: 10000, stem: false, leaves: false }).count).toBe(10000);
+    expect(createFlower({ kind: 'dandelion', particles: 5000, seed: 3 }).data).toEqual(createDandelion({ particles: 5000, seed: 3 }).data);
+  });
+});
+
+describe.each(['rose', 'lily', 'dandelion'] as const)('%s growth', (kind) => {
+  const cloud = createFlower({ kind, particles: 20000, seed: 2 });
   const g = cloud.grow!;
 
   it('gives every particle a growth time in 0..1, the last arriving at 1', () => {
@@ -275,6 +318,11 @@ describe('lily growth', () => {
     expect(low / lowN).toBeLessThan(0.25);
     expect(petals / petalN).toBeGreaterThan(0.5);
   });
+});
+
+describe('lily growth', () => {
+  const cloud = createLily({ particles: 20000, seed: 2 });
+  const g = cloud.grow!;
 
   it('opens each flower from its centre: a petal particle grows later the farther it is from its anchor', () => {
     let near = 0, nearN = 0, far = 0, farN = 0;
@@ -286,13 +334,20 @@ describe('lily growth', () => {
     expect(far / farN).toBeGreaterThan(near / nearN + 0.1);
   });
 
-  it('the rose has no growth, and the kinds move as described', () => {
-    expect(createRose({ particles: 2000 }).grow).toBeUndefined();
+  it('every kind grows and turns, only the rose blooms', () => {
     expect(flowerKind('lily')).toMatchObject({ turns: true, blooms: false, grows: true });
-    expect(flowerKind('rose')).toMatchObject({ turns: true, blooms: true, grows: false });
+    expect(flowerKind('rose')).toMatchObject({ turns: true, blooms: true, grows: true });
+    expect(flowerKind('dandelion')).toMatchObject({ turns: true, blooms: false, grows: true });
     expect(flowerKind(undefined)).toBe(flowerKind('rose'));
     expect(sprinklesFor('lily', { amount: 2 }).amount).toBeCloseTo(0.6);   // the lily lets fall only a few
-    expect(sprinklesFor('rose', { amount: 2 }).amount).toBe(2);
+    expect(sprinklesFor('rose', { amount: 2, fallSpeed: 0.3 })).toEqual({ amount: 2, fallSpeed: 0.3 });
+    expect(sprinklesFor('dandelion', { amount: 2, fallSpeed: 0.3 }).fallSpeed).toBeCloseTo(0.12);   // seeds drift down slowly
+  });
+
+  it('the rose keeps its bloom surface while it grows', () => {
+    const rose = createRose({ particles: 5000 });
+    expect(rose.surface).toBeDefined();
+    expect(rose.grow).toBeDefined();
   });
 
   it('the growth clock grows, holds, withdraws, rests and grows again, continuously', () => {

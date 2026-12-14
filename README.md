@@ -1,8 +1,10 @@
 # Grain
 
-A slowly turning 3D rose drawn in fine particles behind the code in your VS Code editor.
-The rose opens from a bud into full bloom and folds back again. Small sprinkles slip off
-its petals and fade as they fall.
+A 3D flower drawn in fine particles behind the code in your VS Code editor. As it slowly
+turns, it grows up from the ground: the stem rises, the leaves unfurl and the flower opens.
+It holds in full flower for a while, withdraws the way it came and grows again, about every
+27 s. The rose can also open from a bud into full bloom and fold back again. Small sprinkles
+slip off its petals and fade as they fall.
 
 ![Grain: a particle rose blooming behind code in VS Code](docs/demo.gif)
 
@@ -10,14 +12,17 @@ Grain is not a theme. It does not change your theme, colors, syntax highlighting
 settings. It only adds a transparent layer behind the text, and the rose's soft pastel
 colors are chosen to match your theme's background.
 
-Prefer another flower? Choose **Lily** under Flower in Grain's settings for a stem of oriental
-lilies: three open flowers with recurved, spotted petals and long stamens, two buds, and
-lance-shaped leaves. As it turns, the lily grows up from the ground: the stem rises,
-the leaves unfurl, the buds swell and each flower opens. It holds in full flower for a while,
-withdraws the way it came (flowers first, the stem last) and grows again, about every 27 s.
-With sprinkles on, it sheds only a few grains, fewer than the rose.
+Prefer another flower? Choose one under Flower in Grain's settings:
 
-> **Status: preview (0.1.0).** So far Grain has been tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
+- **Rose** (default): a many-petalled rose on a leafy stem.
+- **Lily**: a stem of oriental lilies, with three open flowers with recurved, spotted petals
+  and long stamens, two buds, and lance-shaped leaves. With sprinkles on, it sheds only a
+  few grains.
+- **Dandelion**: a dandelion clock, a globe of seeds on a tall stem, with a small young globe
+  beside it and a rosette of toothed leaves. As it grows, the seeds push out from the centre and each
+  one's parachute opens. With sprinkles on, seeds drift slowly away.
+
+> **Status: preview (0.2.0).** So far Grain has been tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
 > [Which VS Code installations work](#which-vs-code-installations-work)) but not yet tested on
 > real machines.
 
@@ -156,7 +161,7 @@ Each setting you leave at its default follows the chosen preset.
 | Size & Position | Flower size, Horizontal position, Vertical position |
 | Blooming | Auto-bloom, Cycle length, Most closed, Most open, Full-bloom hold (rose only) |
 | Sprinkles | Falling sprinkles, Amount, Size |
-| Flower | Flower (Rose or Lily), Stem and flower stalks (with the rose's sepals and thorns), Leaves, Leaf size, Petal veins, Petal tones, Particles, Particle size |
+| Flower | Flower (Rose, Lily or Dandelion), Stem and flower stalks (with the rose's sepals and thorns), Leaves, Leaf size, Petal veins, Petal tones, Particles, Particle size |
 | Colors | Opacity, Hue, Saturation, Petal / Petal edge / Leaf and stem colors (or match the theme) |
 | Motion | One turn every, Direction, Viewing angle, Frame rate |
 
@@ -164,14 +169,14 @@ Each setting you leave at its default follows the chosen preset.
 
 - **Signature Rose** (default) blooms and closes every 60 seconds and has petal veins, petal
   tones, falling sprinkles, a gently curved stem with thorns, and 135,000 particles.
-- **Classic Rose** is a static, fully open rose with plain petals and no sprinkles.
+- **Classic Rose** is a fully open rose that does not bloom, with plain petals and no sprinkles.
 
 ## Performance
 
 These figures were measured in VS Code on a Mac with 135,000 particles at 20 frames per second:
 
 - About 0.15 ms of JavaScript per frame. The blooming and growing motions are computed on the GPU.
-- The lily takes about 90 ms to build.
+- The lily takes about 90 ms to build, the dandelion about 45 ms.
 - About 65 ms to build the flower when VS Code starts. The flower appears a moment after
   VS Code starts its extensions, about a second after the window opens.
 - About 12% total CPU while animating (renderer and GPU process combined), and close to 0%
@@ -184,7 +189,7 @@ These figures were measured in VS Code on a Mac with 135,000 particles at 20 fra
 
 | Folder | Contents |
 |---|---|
-| `packages/engine` | The particle engine: the rose and lily, blooming and growing, sprinkles, WebGL2 renderer. No VS Code dependency. |
+| `packages/engine` | The particle engine: the rose, lily and dandelion, blooming and growing, sprinkles, WebGL2 renderer. No VS Code dependency. |
 | `packages/vscode` | The VS Code extension, the injected script, the installer and the Marketplace icon (`media/`) |
 | `playground` | A browser page for trying every option live (`npm run dev`) |
 | `spike/phase0` | The original feasibility experiment |
