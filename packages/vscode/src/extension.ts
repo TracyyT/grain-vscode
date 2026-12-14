@@ -8,6 +8,7 @@ import { recordInstall, forgetInstall } from './installs';
 import * as patcher from './patcher';
 import { checkInstall, type InstallCheck } from './platform';
 import { openPanel } from './panel/panel';
+import { isNewer, writtenBy } from './versions';
 import { buildConfig, SETTINGS, type ToggleState, type UserSettings } from './config';
 
 const PAUSED = 'grain.pausedByCommand';
@@ -46,7 +47,8 @@ const toggles = (): ToggleState => ({
   pausedByCommand: ctx.globalState.get<boolean>(PAUSED, false),
   hiddenByCommand: ctx.globalState.get<boolean>(HIDDEN, false),
 });
-const configJson = () => JSON.stringify(buildConfig(userSettings(), toggles()), null, 2);
+const ownVersion = () => String(ctx.extension.packageJSON.version);
+const configJson = () => JSON.stringify({ ...buildConfig(userSettings(), toggles()), extensionVersion: ownVersion() }, null, 2);
 const injectScript = () => fs.readFileSync(path.join(ctx.extensionPath, 'dist', 'grain-inject.js'));
 
 function safeStatus(): patcher.StatusReport | null {
@@ -62,16 +64,45 @@ function explainCannotInstall(check: InstallCheck): void {
   void vscode.window.showWarningMessage(CANNOT_INSTALL, { modal: true, detail: check.message });
 }
 
-/** Sends the current settings to the workbench script (and a newer script after an extension update). */
-function push(): void {
+/** The Grain version that last wrote the settings file. */
+function installedVersion(): string | undefined {
+  try { return writtenBy(fs.readFileSync(path.join(patcher.locate(appRoot()).grainDir, 'grain-config.json'), 'utf8')); } catch { return undefined; }
+}
+
+let askedToReload = false;
+
+/**
+ * Sends the current settings to the workbench script (and a newer script after an extension update).
+ * If another window already runs a newer Grain, this one leaves the files alone and asks to be
+ * reloaded. `activating`: VS Code just started this version, so it is the installed one (also
+ * after going back to an older version) and always writes. Returns true if the script changed.
+ */
+function push(activating = false): boolean {
   const s = safeStatus();
-  if (s?.status !== 'applied' || !s.grainDirExists) return;
+  if (s?.status !== 'applied' || !s.grainDirExists) return false;
+  if (!activating && isNewer(installedVersion(), ownVersion())) {
+    if (!askedToReload) { askedToReload = true; void offerReload('Grain was updated. Reload this window to use the new version.'); }
+    return false;
+  }
   try {
-    patcher.writePayload(appRoot(), 'grain-inject.js', injectScript());
+    const scriptChanged = patcher.writePayload(appRoot(), 'grain-inject.js', injectScript());
     patcher.writePayload(appRoot(), 'grain-config.json', configJson());
+    return scriptChanged;
   } catch (e) {
     vscode.window.showErrorMessage(`Grain could not update its settings file: ${(e as Error).message}`);
+    return false;
   }
+}
+
+/**
+ * Windows still running Grain 0.3.0 or older also write the files when a setting changes, without
+ * checking versions. Shortly after a change, put this version's files back if that happened.
+ */
+let rechecks: NodeJS.Timeout[] = [];
+function pushAndRecheck(): void {
+  push();
+  rechecks.forEach(clearTimeout);
+  rechecks = [500, 2500].map((ms) => setTimeout(() => { if (isNewer(ownVersion(), installedVersion())) push(); }, ms));
 }
 
 async function offerReload(message: string): Promise<void> {
@@ -163,12 +194,15 @@ export function activate(context: vscode.ExtensionContext): void {
       userSettings,
       installed: () => safeStatus()?.status === 'applied',
     })),
-    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('grain')) push(); }),
+    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('grain')) pushAndRecheck(); }),
+    { dispose: () => rechecks.forEach(clearTimeout) },
   );
 
   // Writing the config on activation also tells this window's workbench script that the
   // extension is running here (see InjectConfig.writtenAt).
-  push();
+  const updated = push(true);
+  // this window loaded the previous version's script before the new one was written
+  if (updated) void offerReload('Grain was updated. Reload every open VS Code window to use the new version.');
 
   const s = safeStatus();
   // remembered for the uninstall script, which restores VS Code's files if the extension is removed

@@ -14,6 +14,8 @@ export interface InjectConfig {
    * so a window only shows Grain if the extension is installed, enabled and running there.
    */
   writtenAt: number;
+  /** The Grain version that wrote this file; missing from 0.3.0 and older (see versions.ts). */
+  extensionVersion?: string;
   enabled: boolean;
   paused: boolean;
   pauseWhenUnfocused: boolean;

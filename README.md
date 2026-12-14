@@ -27,7 +27,7 @@ Prefer another flower? Choose one under Flower in Grain's settings:
   its garland, lights and baubles, and the star last. The decorations use vivid colors (red and
   gold with the default colors) that follow the Hue and Saturation settings.
 
-> **Status: preview (0.3.0).** So far Grain has been tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
+> **Status: preview (0.3.1).** So far Grain has been tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
 > [Which VS Code installations work](#which-vs-code-installations-work)) but not yet tested on
 > real machines.
 
