@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- A Christmas tree: stacked layers of pine with snow along their rims, gold garland draped
+  around each layer, red and gold baubles, lights and a small star. Like every flower it grows
+  from the ground up, holds, withdraws and grows again while it turns; the decorations rise with
+  the layers they hang on.
+
 ## 0.2.0
 
 - A new flower: a dandelion clock, with a globe of seeds, a small young globe on a second stem

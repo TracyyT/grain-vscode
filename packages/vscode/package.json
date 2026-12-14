@@ -2,7 +2,7 @@
   "name": "grain-3d",
   "displayName": "Grain - 3D Editor Background",
   "description": "Slowly turning 3D flowers and plants, such as a rose, a lily or a dandelion, drawn in fine particles behind your code. Each one grows from the ground up, holds in flower and grows again. Your theme and settings stay unchanged.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "Tracyyt",
   "private": true,
   "license": "MIT",
@@ -23,6 +23,7 @@
     "rose",
     "lily",
     "dandelion",
+    "christmas tree",
     "animation",
     "ambient",
     "webgl"
@@ -263,12 +264,14 @@
             "enum": [
               "rose",
               "lily",
-              "dandelion"
+              "dandelion",
+              "christmas-tree"
             ],
             "enumDescriptions": [
               "A many-petalled rose on a leafy stem. It can also bloom from a bud and back (Blooming settings).",
               "Oriental lilies: three open flowers and two buds on a tall, leafy stem.",
-              "A dandelion clock: a globe of seeds on a tall stem, a small young globe beside it and a rosette of toothed leaves. With sprinkles on, seeds drift slowly away."
+              "A dandelion clock: a globe of seeds on a tall stem, a small young globe beside it and a rosette of toothed leaves. With sprinkles on, seeds drift slowly away.",
+              "A layered Christmas tree with snow on its branches, a gold garland, red and gold baubles, lights and a star."
             ],
             "scope": "application",
             "order": 0,
