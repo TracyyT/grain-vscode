@@ -26,6 +26,8 @@ const CONFIG_FILE = path.join(WORKBENCH_DIR, 'grain', 'grain-config.json');
 const MAIN_HTML = '/Applications/Visual Studio Code.app/Contents/Resources/app/out/vs/code/electron-browser/workbench/workbench.html';
 const hashFile = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const mainHashBefore = hashFile(MAIN_HTML);
+const mainHasGrain = () => fs.existsSync(path.join(path.dirname(MAIN_HTML), 'grain'));   // the user may have Grain installed there
+const mainHadGrain = mainHasGrain();
 
 const results = { checks: [], notes: [] };
 const check = (name, ok, detail) => { results.checks.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== undefined ? `  ${JSON.stringify(detail)}` : ''}`); };
@@ -242,6 +244,36 @@ await command(s.page, 'View: Close Editor Group'); await sleep(600);
 await openFile(s.page, 'sample.ts');
 
 // ------------------------------------------------------------------ live settings (sandbox settings.json)
+// Another window still running an older Grain writes its own files over the new ones after a change
+// (it has no version and falls back to the rose for flowers it does not know).
+const SCRIPT_FILE = path.join(WORKBENCH_DIR, 'grain', 'grain-inject.js');
+const ownScript = fs.readFileSync(path.join(EXT, 'dist', 'grain-inject.js'));
+for (const kind of ['dandelion', 'christmas-tree']) {
+  writeSettings({ 'grain.flower': kind });
+  for (let i = 0; i < 40 && readConfig().options.shape.kind !== kind; i++) await sleep(25);
+  const { extensionVersion, ...old } = readConfig();
+  old.options.shape.kind = 'rose'; old.writtenAt = Date.now();
+  fs.writeFileSync(SCRIPT_FILE, '// older script'); fs.writeFileSync(CONFIG_FILE, JSON.stringify(old, null, 2));
+  const seen = new Set();
+  for (let i = 0; i < 24; i++) { await sleep(250); seen.add((await grain(s.page)).config.options.shape.kind); }
+  check(`${kind} stays when an older window writes the rose`, extensionVersion === MANIFEST.version && readConfig().options.shape.kind === kind
+    && fs.readFileSync(SCRIPT_FILE).equals(ownScript) && [...seen].pop() === kind && !([...seen].indexOf('rose') > 0), { seen: [...seen], file: readConfig().options.shape.kind });
+}
+// ... and this window leaves the files of a newer Grain alone, and asks for a reload
+const newer = JSON.stringify({ ...readConfig(), extensionVersion: '99.0.0' }, null, 2);
+fs.writeFileSync(CONFIG_FILE, newer);
+writeSettings({ 'grain.flower': 'lily' });
+const reloadAsked = await notifications(s.page, 5000, /Grain was updated/);
+await sleep(3000);
+check('an outdated window does not overwrite a newer version, and asks for a reload', fs.readFileSync(CONFIG_FILE, 'utf8') === newer && reloadAsked.some((t) => /Grain was updated/.test(t)), reloadAsked);
+await clearToasts(s.page);
+// back to this version, as after a reload
+await close(s.app);
+writeSettings();
+s = await start();
+g = await until(s.page, (x) => x.hosts > 0 && x.frames > 5, 20_000);
+check('after a restart the installed version writes its files again', readConfig().extensionVersion === MANIFEST.version && g?.config.options.shape.kind === 'rose');
+
 writeSettings({ 'grain.flowerSize': 50, 'grain.position.horizontal': 55, 'grain.position.vertical': 50 });
 g = await until(s.page, (x) => x.config?.options.placement.size === 0.5);
 check('size and position settings apply without a reload', g.config.options.placement.size === 0.5 && g.config.options.placement.x === 0.55, g.box);
@@ -354,7 +386,7 @@ const rDiff = diffPng(baselineEditor, await editorShot(s.page, 'restored-editor-
 check('editor pixel-identical to the baseline after removal', rDiff.differing === 0, rDiff);
 await close(s.app);
 
-check('main VS Code installation untouched', hashFile(MAIN_HTML) === mainHashBefore && !fs.existsSync(path.join(path.dirname(MAIN_HTML), 'grain')));
+check('main VS Code installation untouched', hashFile(MAIN_HTML) === mainHashBefore && mainHasGrain() === mainHadGrain);
 writeSettings();
 fs.writeFileSync(path.join(OUT, 'integration.json'), JSON.stringify(results, null, 2));
 const failed = results.checks.filter((c) => !c.ok);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Fixed: after an update, a window still running the previous version could switch the flower
+  back to the rose. The newest version now wins, and Grain asks for a reload after an update.
+
 ## 0.3.0
 
 - A Christmas tree: stacked layers of pine with snow along their rims, gold garland draped

@@ -26,6 +26,7 @@ import {
   type PointCloud, type Bounds, type Palette, type Rect,
 } from '@grain/engine';
 import { isInjectConfig, type InjectConfig } from '../config';
+import { isNewer } from '../versions';
 
 interface Host { guard: HTMLElement; canvas: HTMLCanvasElement; renderer: ParticleRenderer; ro: ResizeObserver }
 interface GrainDebug {
@@ -91,6 +92,8 @@ declare global { interface Window { __grain?: GrainDebug; __grainError?: string 
     if (text === configText) return;
     const parsed: unknown = JSON.parse(text);
     if (!isInjectConfig(parsed)) { stats.configSource = 'invalid'; return; }
+    // written by another window that still runs an older Grain; the extension here writes it again
+    if (config && isNewer(config.extensionVersion, parsed.extensionVersion)) return;
     if (!config && parsed.writtenAt < PAGE_START - 2000) { stats.configSource = 'stale (extension not active)'; return; }
     configText = text;
     config = parsed;
