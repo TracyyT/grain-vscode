@@ -23,7 +23,7 @@ const consentDetail = (html: string) => [
   '',
   'and a small script next to it. This is not an official VS Code feature.',
   '',
-  '• VS Code will report that its installation "appears to be corrupt". Grain does not hide this warning.',
+  '• VS Code will then say its installation "appears to be corrupt". This is expected and harmless: you do not need to reinstall. Grain does not hide this warning.',
   '• The original file is backed up and verified. "Grain: Remove from VS Code" puts it back exactly.',
   '• VS Code updates remove the change; Grain asks before installing it again.',
   '• Your theme, settings and files are not modified.',
@@ -145,7 +145,7 @@ async function install(): Promise<void> {
   try {
     const r = patcher.apply(appRoot(), stateDir(), { 'grain-inject.js': injectScript(), 'grain-config.json': configJson() });
     recordInstall(ctx.extensionPath, appRoot());
-    if (r.changed) await offerReload('Grain is installed. Reload the window (or restart VS Code) to see it. Other open windows show it after a reload.');
+    if (r.changed) await offerReload('Grain is installed. Reload the window (or restart VS Code) to see it. VS Code will then say its installation "appears to be corrupt": that is expected and harmless.');
     else { push(); vscode.window.showInformationMessage('Grain is already installed.'); }
   } catch (e) {
     if (e instanceof patcher.PatchError && e.code === 'NOT_WRITABLE') {
@@ -239,10 +239,10 @@ export function activate(context: vscode.ExtensionContext): void {
     context.globalState.update(OFFERED, true);
     const check = installCheck();
     if (check && !check.supported) {
-      vscode.window.showInformationMessage(`Grain draws a particle flower behind your code, but ${CANNOT_INSTALL.charAt(0).toLowerCase()}${CANNOT_INSTALL.slice(1)}`, 'Why?')
+      vscode.window.showInformationMessage(`Grain draws a particle plant behind your code, but ${CANNOT_INSTALL.charAt(0).toLowerCase()}${CANNOT_INSTALL.slice(1)}`, 'Why?')
         .then((c) => { if (c) explainCannotInstall(check); });
     } else {
-      vscode.window.showInformationMessage('Grain draws a particle flower behind your code. This needs a one-time, reversible change to VS Code.', 'Install…', 'Not now')
+      vscode.window.showInformationMessage('Grain draws a particle plant behind your code. This needs a one-time, reversible change to VS Code.', 'Install…', 'Not now')
         .then((c) => { if (c === 'Install…') void install(); });
     }
   }

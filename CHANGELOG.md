@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2
+
+- The README shows all six plants, and the settings section shows choosing between them.
+- "Hide / Show Flower" is now **Hide / Show Object**, and Grain's messages say "plant" in
+  place of "flower".
+- After installing, Grain says that VS Code's "appears to be corrupt" warning is expected and
+  harmless. The README explains why and how to turn the warning off.
+
 ## 0.5.1
 
 - After an update, Grain says so once, with a **What's New** button, and asks you to quit and

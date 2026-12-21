@@ -1,16 +1,16 @@
 # Grain
 
-A 3D flower drawn in fine particles behind the code in your VS Code editor. As it slowly
-turns, it grows up from the ground: the stem rises, the leaves unfurl and the flower opens.
-It holds in full flower for a while, withdraws the way it came and grows again, about every
+A 3D plant drawn in fine particles behind the code in your VS Code editor: a rose, a lily, a
+dandelion, a sunflower, a bowl of succulents or a Christmas tree. As it slowly turns, it grows
+up from the ground, holds for a while, withdraws the way it came and grows again, about every
 27 s. The rose can also open from a bud into full bloom and fold back again. Small sprinkles
 slip off its petals and fade as they fall.
 
-![Grain: a particle rose blooming behind code in VS Code](docs/demo.gif)
+![Grain: each of the six plants growing in turn behind code in VS Code](docs/demo.gif)
 
 Grain is not a theme. It does not change your theme, colors, syntax highlighting or
-settings. It only adds a transparent layer behind the text, and the rose's soft pastel
-colors are chosen to match your theme's background.
+settings. It only adds a transparent layer behind the text, and its soft pastel colors
+are chosen to match your theme's background.
 
 Prefer something else? Choose it under **Selected object**, at the top of Grain's settings:
 
@@ -54,8 +54,11 @@ It also puts a small script and a settings file in a `grain/` folder next to tha
 
 - **It always asks first.** Nothing is changed until you run **Grain: Install into VS Code**
   and confirm.
-- **VS Code will say its installation "appears to be corrupt".** That happens because a VS Code
-  file changed. It is expected, and Grain does not hide or suppress the warning.
+- **VS Code will say "Your Code installation appears to be corrupt. Please reinstall."** This
+  is expected and harmless. VS Code checks its own files at startup and notices the one line
+  Grain added. Nothing is broken, and you do not need to reinstall. To stop seeing it, click
+  the gear on the notification and choose **Don't Show Again**; it comes back after a VS Code
+  update. Grain does not hide this warning itself.
 - **It is fully reversible.** Grain backs up the original file before changing it.
   **Grain: Remove from VS Code and Restore Original Files** puts it back and checks it against
   VS Code's own checksum.
@@ -117,7 +120,8 @@ code --install-extension tracyyt.grain-3d
 ```
 
 Then open the Command Palette (⇧⌘P / Ctrl+Shift+P), run **Grain: Install into VS Code**,
-confirm, and reload the window.
+confirm, and reload the window. VS Code will then say its installation "appears to be
+corrupt". That is expected and harmless: see [what Grain changes](#before-you-install-what-grain-changes).
 
 **When Grain updates,** it shows a notice once, with a **What's New** button. Quit VS Code
 (⌘Q, or File > Exit on Windows and Linux) and open it again: windows that stay open keep
@@ -150,21 +154,21 @@ All commands are under **Grain** in the Command Palette.
 | Install into VS Code… | Asks for consent, backs up the original file and adds Grain |
 | Remove from VS Code and Restore Original Files | Restores the original file and deletes Grain's files from VS Code |
 | Pause / Resume Animation | Stops or restarts the motion (does not change your settings) |
-| Hide / Show Flower | Hides or shows the flower (does not change your settings) |
+| Hide / Show Object | Hides or shows the plant (does not change your settings) |
 | Show Status | Shows whether Grain is installed and working |
 | Open Settings | Opens the Grain Settings panel beside your editor |
 
 ## Settings
 
 Run **Grain: Open Settings** to open the Grain Settings panel next to your editor. It has
-sliders, switches and color pickers, and the flower in your editor changes as you move them.
+sliders, switches and color pickers, and the plant in your editor changes as you move them.
 Each change is saved to your VS Code settings, so it is kept and works in every window.
 
-![The Grain Settings panel beside an editor with the rose behind the code](docs/settings-panel.png)
+![Choosing the sunflower, the Christmas tree and the succulents in the Grain Settings panel](docs/settings.gif)
 
 - **Selected object** at the top chooses what Grain draws.
 - **↺** next to a setting puts it back to its default; **Reset all…** does this for every setting.
-- A small sketch under the size and position sliders shows where the flower sits.
+- A small sketch under the size and position sliders shows where the plant sits.
 - **Open in VS Code Settings** shows the same settings in VS Code's own Settings screen
   (search for "grain"). Changes apply right away in either place, without a reload.
 
@@ -194,7 +198,7 @@ These figures were measured in VS Code on a Mac with 135,000 particles at 20 fra
 
 - About 0.15 ms of JavaScript per frame. The blooming and growing motions are computed on the GPU.
 - The sunflower and the succulents take about 130 ms each to build, the lily about 90 ms, the dandelion about 45 ms and the Christmas tree about 50 ms.
-- About 65 ms to build the flower when VS Code starts. The flower appears a moment after
+- About 65 ms to build the rose when VS Code starts. The plant appears a moment after
   VS Code starts its extensions, about a second after the window opens.
 - About 12% total CPU while animating (renderer and GPU process combined), and close to 0%
   while paused.
