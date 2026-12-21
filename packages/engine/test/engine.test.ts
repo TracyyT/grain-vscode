@@ -5,7 +5,7 @@ import {
   Sprinkles, SPRINKLE_DEFAULTS, sprinkleBounds,
   BLOOM_DEFAULTS, BloomCycle, bloomBounds, bloomHeadPoint, bloomLevel, petalOpenness,
   type ParametricSurface, type Scheduler,
-  createFlower, createLily, createDandelion, createSunflower, createChristmasTree, resolvePalette, Material, GrowCycle, GROW, flowerKind, sprinklesFor,
+  createFlower, createLily, createDandelion, createSunflower, createSucculents, createChristmasTree, resolvePalette, Material, GrowCycle, GROW, flowerKind, sprinklesFor,
 } from '../src/index';
 import { _tepalForTest } from '../src/shapes/lily';
 
@@ -363,6 +363,51 @@ describe('sunflower', () => {
   });
 });
 
+describe('succulents', () => {
+  it('is deterministic, exact in count, finite and within its bounds', () => {
+    const a = createSucculents({ particles: 20000, seed: 5 });
+    expect(a.count).toBe(20000);
+    expect(a.data).toEqual(createSucculents({ particles: 20000, seed: 5 }).data);
+    const { radius, yMin, yMax } = a.bounds;
+    const seen = new Set<number>();
+    for (let i = 0; i < a.count; i++) {
+      const o = i * STRIDE;
+      for (let k = 0; k < 9; k++) expect(Number.isFinite(a.data[o + k])).toBe(true);
+      expect(Math.hypot(a.data[o], a.data[o + 2])).toBeLessThanOrEqual(radius + 1e-5);
+      expect(a.data[o + 1]).toBeGreaterThanOrEqual(yMin - 1e-5);
+      expect(a.data[o + 1]).toBeLessThanOrEqual(yMax + 1e-5);
+      expect(Math.hypot(a.data[o + 3], a.data[o + 4], a.data[o + 5])).toBeCloseTo(1, 2);
+      seen.add(a.data[o + 7]);
+    }
+    expect([...seen].sort()).toEqual([Material.Petal, Material.Foliage, Material.Ornament, Material.Pine, Material.Seed]);
+  });
+
+  it('is about as wide as the rose, and lower', () => {
+    const s = createSucculents({ particles: 20000 }).bounds, rose = createRose({ particles: 20000 }).bounds;
+    expect(s.radius / rose.radius).toBeGreaterThan(0.85);
+    expect(s.radius / rose.radius).toBeLessThan(1.3);
+    expect(s.yMax - s.yMin).toBeLessThan(rose.yMax - rose.yMin);
+  });
+
+  it('grows the bowl first, then the plants', () => {
+    const c = createSucculents({ particles: 20000, seed: 2 }), g = c.grow!;
+    let bowl = 0, plants = 0, plantN = 0;
+    for (let i = 0; i < c.count; i++) {
+      if (c.data[i * STRIDE + 7] === Material.Seed) bowl = Math.max(bowl, g[i * 4]);
+      else { plants += g[i * 4]; plantN++; }
+    }
+    expect(bowl).toBeLessThan(0.3);
+    expect(plants / plantN).toBeGreaterThan(0.4);
+  });
+
+  it('works without the bowl and pearls, and createFlower picks it', () => {
+    const bare = createSucculents({ particles: 10000, stem: false, leaves: false });
+    expect(bare.count).toBe(10000);
+    for (let i = 0; i < bare.count; i++) expect(bare.data[i * STRIDE + 7]).not.toBe(Material.Seed);
+    expect(createFlower({ kind: 'succulents', particles: 5000, seed: 3 }).data).toEqual(createSucculents({ particles: 5000, seed: 3 }).data);
+  });
+});
+
 describe('dandelion', () => {
   it('is deterministic, exact in count, finite and within its bounds', () => {
     const a = createDandelion({ particles: 20000, seed: 5 });
@@ -406,7 +451,7 @@ describe('dandelion', () => {
   });
 });
 
-describe.each(['rose', 'lily', 'dandelion', 'sunflower', 'christmas-tree'] as const)('%s growth', (kind) => {
+describe.each(['rose', 'lily', 'dandelion', 'sunflower', 'succulents', 'christmas-tree'] as const)('%s growth', (kind) => {
   const cloud = createFlower({ kind, particles: 20000, seed: 2 });
   const g = cloud.grow!;
 
@@ -430,9 +475,9 @@ describe.each(['rose', 'lily', 'dandelion', 'sunflower', 'christmas-tree'] as co
       if (y < cloud.bounds.yMin + 0.5 && green) { low += g[i * 4]; lowN++; }   // the plant near the ground
       if (!green) { petals += g[i * 4]; petalN++; }   // the flower: petals, seeds or ornaments
     }
-    expect(low / lowN).toBeLessThan(0.25);
-    // the tree's decorations rise with the pine around them (see its own growth test)
-    if (kind !== 'christmas-tree') expect(petals / petalN).toBeGreaterThan(0.5);
+    if (kind !== 'succulents') expect(low / lowN).toBeLessThan(0.25);   // its lowest green is the trailing pearls
+    // the tree's decorations rise with the pine, the succulents' bowl comes first (see their own growth tests)
+    if (kind !== 'christmas-tree' && kind !== 'succulents') expect(petals / petalN).toBeGreaterThan(0.5);
   });
 });
 

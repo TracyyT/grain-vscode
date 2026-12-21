@@ -19,15 +19,21 @@ export interface Section {
   onlyFor?: OnlyFor;
 }
 
-/** Settings that rebuild the flower's particles: written when a slider is released, not while dragging. */
+/** Settings that rebuild the object's particles: written when a slider is released, not while dragging. */
 export const REBUILDS: readonly SettingKey[] = ['flower', 'particles', 'showStem', 'showLeaves', 'leafSize', 'petalVeins', 'petalTones'];
 
 /** Same sections, order and ranges as the Settings screen (package.json). */
 export const SECTIONS: Section[] = [
   {
+    title: 'Object',
+    controls: [
+      { key: 'flower', kind: 'choice', label: 'Selected object', options: [['rose', 'Rose'], ['lily', 'Lily'], ['dandelion', 'Dandelion'], ['sunflower', 'Sunflower'], ['succulents', 'Succulents'], ['christmas-tree', 'Christmas tree']] },
+    ],
+  },
+  {
     title: 'General',
     controls: [
-      { key: 'enabled', kind: 'switch', label: 'Show the flower' },
+      { key: 'enabled', kind: 'switch', label: 'Show the object' },
       { key: 'paused', kind: 'switch', label: 'Pause the animation' },
       { key: 'pauseWhenUnfocused', kind: 'switch', label: 'Pause while VS Code is in the background' },
     ],
@@ -35,7 +41,7 @@ export const SECTIONS: Section[] = [
   {
     title: 'Size & Position',
     controls: [
-      { key: 'flowerSize', kind: 'slider', label: 'Flower size', min: 10, max: 90, step: 1, unit: '%' },
+      { key: 'flowerSize', kind: 'slider', label: 'Object size', min: 10, max: 90, step: 1, unit: '%' },
       { key: 'position.horizontal', kind: 'slider', label: 'Horizontal position', min: 0, max: 100, step: 1, unit: '%' },
       { key: 'position.vertical', kind: 'slider', label: 'Vertical position', min: 0, max: 100, step: 1, unit: '%' },
     ],
@@ -43,7 +49,7 @@ export const SECTIONS: Section[] = [
   {
     title: 'Blooming',
     enabledBy: 'bloom.enabled',
-    onlyFor: { key: 'flower', value: 'rose', note: 'Only the rose blooms. Every flower grows, holds and withdraws on its own cycle.' },
+    onlyFor: { key: 'flower', value: 'rose', note: 'Only the rose blooms. Every object grows, holds and withdraws on its own cycle.' },
     controls: [
       { key: 'bloom.enabled', kind: 'switch', label: 'Auto-bloom' },
       { key: 'bloom.cycleSeconds', kind: 'slider', label: 'Cycle length', min: 15, max: 600, step: 5, unit: 's' },
@@ -62,10 +68,9 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    title: 'Flower',
+    title: 'Details',
     controls: [
-      { key: 'flower', kind: 'choice', label: 'Flower', options: [['rose', 'Rose'], ['lily', 'Lily'], ['dandelion', 'Dandelion'], ['sunflower', 'Sunflower'], ['christmas-tree', 'Christmas tree']] },
-      { key: 'showStem', kind: 'switch', label: 'Stem and flower stalks' },
+      { key: 'showStem', kind: 'switch', label: 'Stem or base' },
       { key: 'showLeaves', kind: 'switch', label: 'Leaves' },
       { key: 'leafSize', kind: 'slider', label: 'Leaf size', min: 60, max: 160, step: 5, unit: '%' },
       { key: 'petalVeins', kind: 'slider', label: 'Petal veins', min: 0, max: 100, step: 5, unit: '%' },
@@ -102,16 +107,14 @@ export type PanelMessage =
   | { type: 'set'; key: SettingKey; value: unknown }
   | { type: 'reset'; key: SettingKey }
   | { type: 'resetAll' }
-  | { type: 'preset'; preset: string }
   | { type: 'install' }
   | { type: 'openSettings' };
 
 /** The extension's view of Grain's settings, sent to the panel. */
 export interface PanelState {
-  /** Values the user set; absent keys follow the preset. */
+  /** Values the user set; absent keys use the default. */
   values: Partial<Record<SettingKey, unknown>>;
-  /** The preset's value for every setting. */
+  /** The default for every setting. */
   defaults: Record<SettingKey, unknown>;
-  presets: { id: string; label: string; description: string }[];
   installed: boolean;
 }

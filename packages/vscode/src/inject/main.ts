@@ -17,7 +17,7 @@
  * No network requests (the only fetch is the local settings file), no eval, no innerHTML.
  * If anything fails, Grain removes itself and the editor stays exactly as VS Code drew it.
  *
- * Flowers: a rose, a lily, a dandelion, a sunflower or a Christmas tree. Rose surface after Paul Nylander, "Rose-Shaped Parametric Surface" (2006),
+ * Flowers: a rose, a lily, a dandelion, a sunflower, succulents or a Christmas tree. Rose surface after Paul Nylander, "Rose-Shaped Parametric Surface" (2006),
  * https://nylander.wordpress.com/2006/06/21/rose-shaped-parametric-surface/ (see ACKNOWLEDGMENTS.md).
  */
 import {

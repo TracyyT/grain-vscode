@@ -40,12 +40,11 @@ export function openPanel(host: PanelHost): void {
         if (m.type === 'ready') post();
         else if (m.type === 'set' && valid(m.key)) await save(m.key, m.value);
         else if (m.type === 'reset' && valid(m.key)) await save(m.key, undefined);
-        else if (m.type === 'preset' && m.preset in PRESETS) await save('preset', m.preset);
         else if (m.type === 'install') await vscode.commands.executeCommand('grain.install');
         else if (m.type === 'openSettings') await vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${host.extensionId}`);
         else if (m.type === 'resetAll') {
-          const choice = await vscode.window.showWarningMessage('Reset all Grain settings to the preset?', { modal: true, detail: 'Every Grain setting you changed goes back to the preset\'s value. The chosen preset is kept.' }, 'Reset');
-          if (choice === 'Reset') for (const key of SETTINGS) if (key !== 'preset') await save(key, undefined);
+          const choice = await vscode.window.showWarningMessage('Reset all Grain settings?', { modal: true, detail: 'Every Grain setting you changed goes back to its default, including the selected object.' }, 'Reset');
+          if (choice === 'Reset') for (const key of SETTINGS) await save(key, undefined);
         }
       } catch (e) {
         vscode.window.showErrorMessage(`Grain could not save the setting: ${(e as Error).message}`);
@@ -62,7 +61,6 @@ function panelState(host: PanelHost): PanelState {
   return {
     values,
     defaults: settingDefaults(preset),
-    presets: Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label, description: p.description })),
     installed: host.installed(),
   };
 }
@@ -94,11 +92,7 @@ main { max-width: 760px; margin: 0 auto; padding: 20px 24px 40px; }
 h1 { font-size: 1.6em; font-weight: 600; margin: 0 0 12px; }
 h2 { font-size: 0.85em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--vscode-descriptionForeground); margin: 0 0 10px; }
 .note { color: var(--vscode-descriptionForeground); margin: 8px 0 0; line-height: 1.4; }
-.presets { display: flex; gap: 8px; flex-wrap: wrap; }
 button { font: inherit; cursor: pointer; border-radius: 4px; }
-.preset { padding: 6px 14px; border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, transparent)); background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
-.preset:hover { background: var(--vscode-button-secondaryHoverBackground); }
-.preset.active { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
 .banner { margin-top: 14px; padding: 10px 12px; border-radius: 4px; background: var(--vscode-inputValidation-infoBackground, var(--vscode-editorWidget-background)); border: 1px solid var(--vscode-inputValidation-infoBorder, var(--vscode-widget-border, transparent)); }
 .banner button, .footer .secondary { padding: 4px 12px; border: none; background: var(--vscode-button-background); color: var(--vscode-button-foreground); margin-left: 6px; }
 .footer .secondary { margin-left: 0; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }

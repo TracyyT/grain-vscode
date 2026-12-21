@@ -51,7 +51,7 @@ function sender(key: SettingKey) {
 }
 
 function resetButton(key: SettingKey): HTMLButtonElement {
-  const b = el('button', { className: 'reset', title: 'Reset to the preset value', textContent: '↺', type: 'button' });
+  const b = el('button', { className: 'reset', title: 'Reset to default', textContent: '↺', type: 'button' });
   b.addEventListener('click', () => { pending.delete(key); send({ type: 'reset', key }); });
   updaters.push(() => { b.hidden = !has(key); });
   return b;
@@ -136,9 +136,6 @@ const installBtn = el('button', { type: 'button', textContent: 'Install…' });
 installBtn.addEventListener('click', () => send({ type: 'install' }));
 banner.append(installBtn);
 
-const presetRow = el('div', { className: 'presets' });
-const presetNote = el('p', { className: 'note' });
-
 for (const s of SECTIONS) {
   const section = el('section', {}, el('h2', { textContent: s.title }));
   for (const c of s.controls) section.append(control(c, section));
@@ -156,14 +153,14 @@ for (const s of SECTIONS) {
 }
 
 const footer = el('div', { className: 'footer' });
-const resetAll = el('button', { type: 'button', className: 'secondary', textContent: 'Reset all to preset…' });
+const resetAll = el('button', { type: 'button', className: 'secondary', textContent: 'Reset all…' });
 resetAll.addEventListener('click', () => send({ type: 'resetAll' }));
 const allSettings = el('button', { type: 'button', className: 'link', textContent: 'Open in VS Code Settings' });
 allSettings.addEventListener('click', () => send({ type: 'openSettings' }));
 footer.append(resetAll, allSettings);
 
 document.body.append(el('main', {},
-  el('header', {}, el('h1', { textContent: 'Grain' }), presetRow, presetNote, banner),
+  el('header', {}, el('h1', { textContent: 'Grain' }), banner),
   controls, footer));
 
 /** Where the flower sits in the editor area: a small sketch that follows the size and position sliders. */
@@ -187,18 +184,6 @@ function refresh(): void {
   for (const u of updaters) u();
 }
 
-function renderPresets(): void {
-  if (!state) return;
-  const current = String(value('preset'));
-  presetRow.replaceChildren(...state.presets.map((p) => {
-    const b = el('button', { type: 'button', className: p.id === current ? 'preset active' : 'preset', textContent: p.label, title: p.description });
-    b.setAttribute('aria-pressed', String(p.id === current));
-    b.addEventListener('click', () => send({ type: 'preset', preset: p.id }));
-    return b;
-  }));
-  presetNote.textContent = state.presets.find((p) => p.id === current)?.description ?? '';
-}
-
 window.addEventListener('message', (e: MessageEvent<{ type: 'state'; state: PanelState }>) => {
   if (e.data?.type !== 'state') return;
   state = e.data.state;
@@ -208,7 +193,6 @@ window.addEventListener('message', (e: MessageEvent<{ type: 'state'; state: Pane
     if (!(active && active.id === `c-${k.replace(/\./g, '-')}`)) pending.delete(k);
   }
   banner.hidden = state.installed;
-  renderPresets();
   refresh();
 });
 

@@ -2,7 +2,7 @@
   "name": "grain-3d",
   "displayName": "Grain - 3D Editor Background",
   "description": "Slowly turning 3D flowers and plants, such as a rose, a lily or a dandelion, drawn in fine particles behind your code. Each one grows from the ground up, holds in flower and grows again. Your theme and settings stay unchanged.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "Tracyyt",
   "private": true,
   "license": "MIT",
@@ -24,6 +24,7 @@
     "lily",
     "dandelion",
     "sunflower",
+    "succulents",
     "christmas tree",
     "animation",
     "ambient",
@@ -92,16 +93,54 @@
     ],
     "configuration": [
       {
+        "id": "grain.object",
+        "title": "Object",
+        "order": 0,
+        "properties": {
+          "grain.flower": {
+            "type": "string",
+            "default": "rose",
+            "enum": [
+              "rose",
+              "lily",
+              "dandelion",
+              "sunflower",
+              "succulents",
+              "christmas-tree"
+            ],
+            "enumItemLabels": [
+              "Rose",
+              "Lily",
+              "Dandelion",
+              "Sunflower",
+              "Succulents",
+              "Christmas tree"
+            ],
+            "enumDescriptions": [
+              "A many-petalled rose on a leafy stem. It can also bloom from a bud and back (Blooming settings).",
+              "Oriental lilies: three open flowers and two buds on a tall, leafy stem.",
+              "A dandelion clock: a globe of seeds on a tall stem, a small young globe beside it and a rosette of toothed leaves. With sprinkles on, seeds drift slowly away.",
+              "A sunflower: a large golden head with a spiral disc of seeds, a smaller one facing the other way, and broad heart-shaped leaves. Golden unless you set a hue or petal color.",
+              "A clay bowl of succulents: rosettes with blushing leaf edges, a striped haworthia, a round cactus in flower and strings of pearls trailing over the rim.",
+              "A layered Christmas tree with snow on its branches, a gold garland, red and gold baubles, lights and a star."
+            ],
+            "scope": "application",
+            "order": 0,
+            "description": "Selected object: what Grain draws behind your code. Every object turns slowly while it grows up from the ground, holds, withdraws and grows again."
+          }
+        }
+      },
+      {
         "id": "grain.general",
         "title": "General",
-        "order": 0,
+        "order": 1,
         "properties": {
           "grain.enabled": {
             "type": "boolean",
             "default": true,
             "scope": "application",
             "order": 0,
-            "markdownDescription": "Show the flower behind your code. To also undo the change to VS Code's files, run **Grain: Remove from VS Code and Restore Original Files**."
+            "markdownDescription": "Show the selected object behind your code. To also undo the change to VS Code's files, run **Grain: Remove from VS Code and Restore Original Files**."
           },
           "grain.preset": {
             "type": "string",
@@ -127,7 +166,7 @@
             "default": false,
             "scope": "application",
             "order": 2,
-            "description": "Hold the flower still."
+            "description": "Hold the object still."
           },
           "grain.pauseWhenUnfocused": {
             "type": "boolean",
@@ -141,7 +180,7 @@
       {
         "id": "grain.layout",
         "title": "Size & Position",
-        "order": 1,
+        "order": 2,
         "properties": {
           "grain.flowerSize": {
             "type": "number",
@@ -168,14 +207,14 @@
             "maximum": 100,
             "scope": "application",
             "order": 2,
-            "description": "Vertical position of the flower head, in % (0 = top, 100 = bottom)."
+            "description": "Vertical position of the object's center (a flower's head), in % (0 = top, 100 = bottom)."
           }
         }
       },
       {
         "id": "grain.blooming",
         "title": "Blooming",
-        "order": 2,
+        "order": 3,
         "properties": {
           "grain.bloom.enabled": {
             "type": "boolean",
@@ -225,7 +264,7 @@
       {
         "id": "grain.sprinkles",
         "title": "Sprinkles",
-        "order": 3,
+        "order": 4,
         "properties": {
           "grain.sprinkles.enabled": {
             "type": "boolean",
@@ -255,44 +294,23 @@
         }
       },
       {
-        "id": "grain.flower",
-        "title": "Flower",
-        "order": 4,
+        "id": "grain.details",
+        "title": "Details",
+        "order": 5,
         "properties": {
-          "grain.flower": {
-            "type": "string",
-            "default": "rose",
-            "enum": [
-              "rose",
-              "lily",
-              "dandelion",
-              "sunflower",
-              "christmas-tree"
-            ],
-            "enumDescriptions": [
-              "A many-petalled rose on a leafy stem. It can also bloom from a bud and back (Blooming settings).",
-              "Oriental lilies: three open flowers and two buds on a tall, leafy stem.",
-              "A dandelion clock: a globe of seeds on a tall stem, a small young globe beside it and a rosette of toothed leaves. With sprinkles on, seeds drift slowly away.",
-              "A sunflower: a large golden head with a spiral disc of seeds, a smaller one facing the other way, and broad heart-shaped leaves. Golden unless you set a hue or petal color.",
-              "A layered Christmas tree with snow on its branches, a gold garland, red and gold baubles, lights and a star."
-            ],
-            "scope": "application",
-            "order": 0,
-            "description": "Which flower to draw. Every flower turns slowly while it grows up from the ground, holds in flower, withdraws and grows again."
-          },
           "grain.showStem": {
             "type": "boolean",
             "default": true,
             "scope": "application",
-            "order": 1,
-            "description": "Show the stem, sepals and thorns."
+            "order": 0,
+            "description": "Show the stem, with its sepals and thorns, or what the object stands in or on (the succulents' bowl, the tree's trunk)."
           },
           "grain.showLeaves": {
             "type": "boolean",
             "default": true,
             "scope": "application",
-            "order": 2,
-            "description": "Show the leaves."
+            "order": 1,
+            "description": "Show the leaves (for the succulents, the trailing strings of pearls)."
           },
           "grain.leafSize": {
             "type": "number",
@@ -300,7 +318,7 @@
             "minimum": 60,
             "maximum": 160,
             "scope": "application",
-            "order": 3,
+            "order": 2,
             "description": "Leaf size, in % of the original leaves."
           },
           "grain.petalVeins": {
@@ -309,7 +327,7 @@
             "minimum": 0,
             "maximum": 100,
             "scope": "application",
-            "order": 4,
+            "order": 3,
             "description": "Fine veins on the petals, in % (0 = none)."
           },
           "grain.petalTones": {
@@ -318,7 +336,7 @@
             "minimum": 0,
             "maximum": 100,
             "scope": "application",
-            "order": 5,
+            "order": 4,
             "description": "Shade differences between petals, in % (0 = all the same)."
           },
           "grain.particles": {
@@ -327,7 +345,7 @@
             "minimum": 10000,
             "maximum": 300000,
             "scope": "application",
-            "order": 6,
+            "order": 5,
             "description": "Number of particles. More particles look finer and fuller."
           },
           "grain.particleSize": {
@@ -336,7 +354,7 @@
             "minimum": 0.3,
             "maximum": 1.5,
             "scope": "application",
-            "order": 7,
+            "order": 6,
             "description": "Size of each particle, in pixels."
           }
         }
@@ -344,7 +362,7 @@
       {
         "id": "grain.colors",
         "title": "Colors",
-        "order": 5,
+        "order": 6,
         "properties": {
           "grain.opacity": {
             "type": [
@@ -411,7 +429,7 @@
       {
         "id": "grain.motion",
         "title": "Motion",
-        "order": 6,
+        "order": 7,
         "properties": {
           "grain.rotation.secondsPerTurn": {
             "type": "number",

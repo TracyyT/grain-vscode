@@ -3,6 +3,7 @@ import { createRose, ROSE_DEFAULTS, type RoseOptions } from './rose';
 import { createLily } from './lily';
 import { createDandelion } from './dandelion';
 import { createSunflower } from './sunflower';
+import { createSucculents } from './succulents';
 import { createChristmasTree } from './christmas-tree';
 
 /**
@@ -20,6 +21,7 @@ export const FLOWER_KINDS = {
   lily: { label: 'Lily', turns: true, blooms: false, grows: true, yaw: 3.25, sprinkles: 0.3, fall: 1 },
   dandelion: { label: 'Dandelion', turns: true, blooms: false, grows: true, yaw: 0.6, sprinkles: 0.45, fall: 0.4 },
   sunflower: { label: 'Sunflower', turns: true, blooms: false, grows: true, yaw: 0.35, sprinkles: 0.4, fall: 0.8, natural: { hue: 78, chroma: 2 } },
+  succulents: { label: 'Succulents', turns: true, blooms: false, grows: true, yaw: 0.2, sprinkles: 0.2, fall: 0.8 },
   'christmas-tree': { label: 'Christmas tree', turns: true, blooms: false, grows: true, yaw: 0.3, sprinkles: 0.5, fall: 0.6 },
 } as const;
 export type FlowerKind = keyof typeof FLOWER_KINDS;
@@ -51,6 +53,7 @@ export function createFlower(options: Partial<ShapeOptions> = {}): PointCloud {
   if (options.kind === 'lily') return createLily(options);
   if (options.kind === 'dandelion') return createDandelion(options);
   if (options.kind === 'sunflower') return createSunflower(options);
+  if (options.kind === 'succulents') return createSucculents(options);
   if (options.kind === 'christmas-tree') return createChristmasTree(options);
   return createRose(options);
 }
