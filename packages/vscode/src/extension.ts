@@ -8,12 +8,13 @@ import { recordInstall, forgetInstall } from './installs';
 import * as patcher from './patcher';
 import { checkInstall, type InstallCheck } from './platform';
 import { openPanel } from './panel/panel';
-import { isNewer, writtenBy } from './versions';
+import { isNewer, shouldAnnounce, writtenBy } from './versions';
 import { buildConfig, SETTINGS, type ToggleState, type UserSettings } from './config';
 
 const PAUSED = 'grain.pausedByCommand';
 const HIDDEN = 'grain.hiddenByCommand';
 const OFFERED = 'grain.installOffered';
+const ANNOUNCED = 'grain.updateAnnounced';
 
 const consentDetail = (html: string) => [
   'Grain draws behind your code by adding one line to a file inside the VS Code application:',
@@ -81,7 +82,12 @@ function push(activating = false): boolean {
   const s = safeStatus();
   if (s?.status !== 'applied' || !s.grainDirExists) return false;
   if (!activating && isNewer(installedVersion(), ownVersion())) {
-    if (!askedToReload) { askedToReload = true; void offerReload('Grain was updated. Reload this window to use the new version.'); }
+    const newer = installedVersion()!;
+    if (!askedToReload && ctx.globalState.get<string>(ANNOUNCED) !== newer) {
+      askedToReload = true;
+      void ctx.globalState.update(ANNOUNCED, newer);
+      void announceUpdate(newer);
+    }
     return false;
   }
   try {
@@ -108,6 +114,21 @@ function pushAndRecheck(): void {
 async function offerReload(message: string): Promise<void> {
   const choice = await vscode.window.showInformationMessage(message, 'Reload Window');
   if (choice === 'Reload Window') await vscode.commands.executeCommand('workbench.action.reloadWindow');
+}
+
+const QUIT_HINT = process.platform === 'darwin' ? '⌘Q' : 'File > Exit';
+
+/**
+ * Tells the user Grain was updated. Every open window keeps running the previous version's script
+ * until VS Code restarts, so this asks for a full quit, not a window reload.
+ */
+async function announceUpdate(version: string): Promise<void> {
+  const choice = await vscode.window.showInformationMessage(
+    `Grain updated to ${version}. Quit and reopen VS Code (${QUIT_HINT}) to finish.`,
+    'Quit VS Code', 'What\'s New',
+  );
+  if (choice === 'Quit VS Code') await vscode.commands.executeCommand('workbench.action.quit');
+  else if (choice === 'What\'s New') await vscode.commands.executeCommand('extension.open', ctx.extension.id, 'changelog');
 }
 
 async function install(): Promise<void> {
@@ -201,8 +222,11 @@ export function activate(context: vscode.ExtensionContext): void {
   // Writing the config on activation also tells this window's workbench script that the
   // extension is running here (see InjectConfig.writtenAt).
   const updated = push(true);
-  // this window loaded the previous version's script before the new one was written
-  if (updated) void offerReload('Grain was updated. Reload every open VS Code window to use the new version.');
+  // Shown once per version, in the first window that starts it. The open windows loaded the
+  // previous version's script before the new one was written.
+  const s0 = safeStatus();
+  if (s0?.status === 'applied' && shouldAnnounce(ownVersion(), context.globalState.get<string>(ANNOUNCED), updated)) void announceUpdate(ownVersion());
+  void context.globalState.update(ANNOUNCED, ownVersion());
 
   const s = safeStatus();
   // remembered for the uninstall script, which restores VS Code's files if the extension is removed

@@ -17,3 +17,12 @@ export function writtenBy(configText: string): string | undefined {
     return typeof v === 'string' ? v : undefined;
   } catch { return undefined; }
 }
+
+/**
+ * Whether to tell the user that Grain was updated. `lastAnnounced`: the version the notice was last
+ * shown for, in any window (none yet when updating from 0.5.0 or older). Without it, an update is
+ * recognised by this version having just replaced the workbench script. Never for a downgrade.
+ */
+export function shouldAnnounce(own: string, lastAnnounced: string | undefined, scriptChanged: boolean): boolean {
+  return lastAnnounced === undefined ? scriptChanged : isNewer(own, lastAnnounced);
+}
