@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+- After an update, Grain says so once, with a **What's New** button, and asks you to quit and
+  reopen VS Code, since open windows keep showing the previous version until then.
+
 ## 0.5.0
 
 - New: a bowl of succulents, with rosettes, a striped haworthia, a round cactus in flower and

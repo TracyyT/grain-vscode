@@ -119,6 +119,10 @@ code --install-extension tracyyt.grain-3d
 Then open the Command Palette (⇧⌘P / Ctrl+Shift+P), run **Grain: Install into VS Code**,
 confirm, and reload the window.
 
+**When Grain updates,** it shows a notice once, with a **What's New** button. Quit VS Code
+(⌘Q, or File > Exit on Windows and Linux) and open it again: windows that stay open keep
+showing the previous version.
+
 To uninstall, run **Grain: Remove from VS Code and Restore Original Files**, then uninstall
 the extension as usual.
 
