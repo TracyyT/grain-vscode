@@ -2,7 +2,7 @@
   "name": "grain-3d",
   "displayName": "Grain - 3D Editor Background",
   "description": "Slowly turning 3D flowers and plants, such as a rose, a lily or a dandelion, drawn in fine particles behind your code. Each one grows from the ground up, holds in flower and grows again. Your theme and settings stay unchanged.",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "publisher": "Tracyyt",
   "private": true,
   "license": "MIT",
@@ -77,7 +77,7 @@
       },
       {
         "command": "grain.toggleVisible",
-        "title": "Hide / Show Flower",
+        "title": "Hide / Show Object",
         "category": "Grain"
       },
       {
@@ -462,7 +462,7 @@
             "maximum": 75,
             "scope": "application",
             "order": 2,
-            "description": "Viewing angle, in degrees (0 = side view; higher looks down into the flower)."
+            "description": "Viewing angle, in degrees (0 = side view; higher looks down onto the plant)."
           },
           "grain.frameRate": {
             "type": "number",

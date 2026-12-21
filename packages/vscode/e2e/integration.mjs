@@ -259,13 +259,13 @@ for (const kind of ['dandelion', 'sunflower', 'succulents', 'christmas-tree']) {
   check(`${kind} stays when an older window writes the rose`, extensionVersion === MANIFEST.version && readConfig().options.shape.kind === kind
     && fs.readFileSync(SCRIPT_FILE).equals(ownScript) && [...seen].pop() === kind && !([...seen].indexOf('rose') > 0), { seen: [...seen], file: readConfig().options.shape.kind });
 }
-// ... and this window leaves the files of a newer Grain alone, and asks for a reload
+// ... and this window leaves the files of a newer Grain alone, and asks to restart VS Code
 const newer = JSON.stringify({ ...readConfig(), extensionVersion: '99.0.0' }, null, 2);
 fs.writeFileSync(CONFIG_FILE, newer);
 writeSettings({ 'grain.flower': 'lily' });
-const reloadAsked = await notifications(s.page, 5000, /Grain was updated/);
+const reloadAsked = await notifications(s.page, 5000, /Grain updated to/);
 await sleep(3000);
-check('an outdated window does not overwrite a newer version, and asks for a reload', fs.readFileSync(CONFIG_FILE, 'utf8') === newer && reloadAsked.some((t) => /Grain was updated/.test(t)), reloadAsked);
+check('an outdated window does not overwrite a newer version, and asks to restart VS Code', fs.readFileSync(CONFIG_FILE, 'utf8') === newer && reloadAsked.some((t) => /Grain updated to/.test(t)), reloadAsked);
 await clearToasts(s.page);
 // back to this version, as after a reload
 await close(s.app);
@@ -314,10 +314,10 @@ check('command pauses the animation', g.paused.includes('manual'));
 await command(s.page, 'Grain: Pause / Resume Animation');
 g = await until(s.page, (x) => !x.paused.includes('manual'));
 check('command resumes the animation', !g.paused.includes('manual') && (await framesIn(s.page)) > 10);
-await command(s.page, 'Grain: Hide / Show Flower');
+await command(s.page, 'Grain: Hide / Show Object');
 g = await until(s.page, (x) => x.hosts === 0);
 check('command hides the flower', g.hosts === 0);
-await command(s.page, 'Grain: Hide / Show Flower');
+await command(s.page, 'Grain: Hide / Show Object');
 g = await until(s.page, (x) => x.hosts > 0);
 check('command shows the flower again', g.hosts === 1);
 check('commands did not modify settings.json', fs.readFileSync(SETTINGS, 'utf8') === settingsBefore);
