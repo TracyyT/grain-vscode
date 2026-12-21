@@ -3,6 +3,7 @@ export { createRose, rosePoint, roseFrame, ROSE_DEFAULTS, THETA_MAX, HEAD_LIFT, 
 export { createLily } from './shapes/lily';
 export { createDandelion } from './shapes/dandelion';
 export { createSunflower } from './shapes/sunflower';
+export { createSucculents } from './shapes/succulents';
 export { createChristmasTree } from './shapes/christmas-tree';
 export { createFlower, flowerKind, sprinklesFor, FLOWER_KINDS, SHAPE_DEFAULTS, isFlowerKind, type FlowerKind, type ShapeOptions } from './shapes/flower';
 export { tubeSurface, bezier, segment } from './geometry/tube';

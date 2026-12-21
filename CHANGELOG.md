@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- New: a bowl of succulents, with rosettes, a striped haworthia, a round cactus in flower and
+  strings of pearls trailing over the rim.
+- Settings: choose what Grain draws under **Selected object**, now at the top. The other options
+  of the old Flower section are under **Details**. Your saved settings still apply.
+- Settings: the Signature Rose and Classic Rose buttons are gone from the panel. The choice is
+  still in VS Code's Settings as `grain.preset`. **Reset all** now resets it too.
+
 ## 0.4.0
 
 - A new flower: a sunflower, with a large golden head whose florets spiral as in a real one, a

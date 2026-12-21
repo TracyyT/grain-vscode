@@ -49,6 +49,7 @@ describe('buildConfig', () => {
     expect(buildConfig({ flower: 'lily' }, OFF).options.shape.kind).toBe('lily');
     expect(buildConfig({ flower: 'dandelion' }, OFF).options.shape.kind).toBe('dandelion');
     expect(buildConfig({ flower: 'sunflower' }, OFF).options.shape.kind).toBe('sunflower');
+    expect(buildConfig({ flower: 'succulents' }, OFF).options.shape.kind).toBe('succulents');
     expect(buildConfig({ flower: 'tulip' }, OFF).options.shape.kind).toBe('rose');
     expect(buildConfig({ flower: 'toString' }, OFF).options.shape.kind).toBe('rose');
     expect(settingDefaults('classic-rose').flower).toBe('rose');
@@ -95,7 +96,7 @@ describe('buildConfig', () => {
 
   it('every setting in package.json is read, with defaults equal to the preset', () => {
     const sections = manifest.contributes.configuration as { title: string; properties: Record<string, { default: unknown; scope: string }> }[];
-    expect(sections.map((x) => x.title)).toEqual(['General', 'Size & Position', 'Blooming', 'Sprinkles', 'Flower', 'Colors', 'Motion']);
+    expect(sections.map((x) => x.title)).toEqual(['Object', 'General', 'Size & Position', 'Blooming', 'Sprinkles', 'Details', 'Colors', 'Motion']);
     const props = Object.assign({}, ...sections.map((x) => x.properties)) as Record<string, { default: unknown; scope: string }>;
     expect(Object.keys(props).map((k) => k.replace(/^grain\./, '')).sort()).toEqual([...SETTINGS].sort());
     for (const p of Object.values(props)) expect(p.scope).toBe('application');

@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { launch, close, sleep, USER_DATA, APP_ROOT, WORKBENCH_DIR } from './sandbox.mjs';
+import { launch, close, sleep, USER_DATA, APP_ROOT, WORKBENCH_DIR, WORKSPACE } from './sandbox.mjs';
 import { diffPng, decodePng } from './png.mjs';
 import { status as patchStatus, restore } from '../src/patcher.ts';
 
@@ -64,7 +64,7 @@ async function notifications(page, waitMs = 0, re = /./) {
 async function openFile(page, name) {
   await page.keyboard.press('Meta+P');
   await page.waitForSelector('.quick-input-widget input', { state: 'visible' });
-  await page.keyboard.type(name);
+  await page.keyboard.type(path.join(WORKSPACE, name));   // a full path works without any file history
   await page.waitForSelector(`.quick-input-list .monaco-list-row[aria-label*="${name}"]`, { timeout: 10_000 });
   await sleep(300); await page.keyboard.press('Enter'); await sleep(1200);
 }
@@ -248,7 +248,7 @@ await openFile(s.page, 'sample.ts');
 // (it has no version and falls back to the rose for flowers it does not know).
 const SCRIPT_FILE = path.join(WORKBENCH_DIR, 'grain', 'grain-inject.js');
 const ownScript = fs.readFileSync(path.join(EXT, 'dist', 'grain-inject.js'));
-for (const kind of ['dandelion', 'sunflower', 'christmas-tree']) {
+for (const kind of ['dandelion', 'sunflower', 'succulents', 'christmas-tree']) {
   writeSettings({ 'grain.flower': kind });
   for (let i = 0; i < 40 && readConfig().options.shape.kind !== kind; i++) await sleep(25);
   const { extensionVersion, ...old } = readConfig();

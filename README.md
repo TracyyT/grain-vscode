@@ -12,7 +12,7 @@ Grain is not a theme. It does not change your theme, colors, syntax highlighting
 settings. It only adds a transparent layer behind the text, and the rose's soft pastel
 colors are chosen to match your theme's background.
 
-Prefer another flower? Choose one under Flower in Grain's settings:
+Prefer something else? Choose it under **Selected object**, at the top of Grain's settings:
 
 - **Rose** (default): a many-petalled rose on a leafy stem.
 - **Lily**: a stem of oriental lilies, with three open flowers with recurved, spotted petals
@@ -25,13 +25,16 @@ Prefer another flower? Choose one under Flower in Grain's settings:
   crossing spirals of a real sunflower, with a smaller head facing the other way and broad
   heart-shaped leaves. The disc fills from its heart, then the petals unfurl around it. It is
   golden on every theme unless you set a hue or petal color.
+- **Succulents**: a clay bowl planted with three rosettes, their leaf edges blushing in the petal
+  color, a striped haworthia, a round cactus in flower and strings of pearls trailing over the
+  rim. Each plant opens from its heart, the pearls trail down and the cactus flowers last.
 - **Christmas tree**: stacked layers of pine green with snow along their rims, gold garland
   draped in swags around each layer, red and gold baubles hanging from the rims, small lights and
   a small star on top. It grows in one sweep from the ground up: the trunk, then each layer with
   its garland, lights and baubles, and the star last. The decorations use vivid colors (red and
   gold with the default colors) that follow the Hue and Saturation settings.
 
-> **Status: preview (0.4.0).** So far Grain has been tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
+> **Status: preview (0.5.0).** So far Grain has been tested only with VS Code 1.149 on macOS. Windows and Linux are handled (see
 > [Which VS Code installations work](#which-vs-code-installations-work)) but not yet tested on
 > real machines.
 
@@ -155,26 +158,27 @@ Each change is saved to your VS Code settings, so it is kept and works in every 
 
 ![The Grain Settings panel beside an editor with the rose behind the code](docs/settings-panel.png)
 
-- **Presets** at the top switch between Signature Rose and Classic Rose.
-- **↺** next to a setting puts it back to the preset's value; **Reset all to preset…** does
-  this for every setting.
+- **Selected object** at the top chooses what Grain draws.
+- **↺** next to a setting puts it back to its default; **Reset all…** does this for every setting.
 - A small sketch under the size and position sliders shows where the flower sits.
 - **Open in VS Code Settings** shows the same settings in VS Code's own Settings screen
   (search for "grain"). Changes apply right away in either place, without a reload.
 
-Each setting you leave at its default follows the chosen preset.
-
 | Section | Settings |
 |---|---|
-| General | Show the flower, Pause the animation, Pause while VS Code is in the background |
-| Size & Position | Flower size, Horizontal position, Vertical position |
+| Object | Selected object (Rose, Lily, Dandelion, Sunflower, Succulents or Christmas tree) |
+| General | Show the object, Pause the animation, Pause while VS Code is in the background |
+| Size & Position | Object size, Horizontal position, Vertical position |
 | Blooming | Auto-bloom, Cycle length, Most closed, Most open, Full-bloom hold (rose only) |
 | Sprinkles | Falling sprinkles, Amount, Size |
-| Flower | Flower (Rose, Lily, Dandelion, Sunflower or Christmas tree), Stem and flower stalks (with the rose's sepals and thorns), Leaves, Leaf size, Petal veins, Petal tones, Particles, Particle size |
+| Details | Stem or base (the rose's stem with its sepals and thorns, the succulents' bowl), Leaves, Leaf size, Petal veins, Petal tones, Particles, Particle size |
 | Colors | Opacity, Hue, Saturation, Petal / Petal edge / Leaf and stem colors (or match the theme) |
 | Motion | One turn every, Direction, Viewing angle, Frame rate |
 
 **Presets**
+
+`grain.preset`, in VS Code's own Settings screen, sets the starting values that the other
+settings override:
 
 - **Signature Rose** (default) blooms and closes every 60 seconds and has petal veins, petal
   tones, falling sprinkles, a gently curved stem with thorns, and 135,000 particles.
@@ -185,7 +189,7 @@ Each setting you leave at its default follows the chosen preset.
 These figures were measured in VS Code on a Mac with 135,000 particles at 20 frames per second:
 
 - About 0.15 ms of JavaScript per frame. The blooming and growing motions are computed on the GPU.
-- The sunflower takes about 130 ms to build, the lily about 90 ms, the dandelion about 45 ms and the Christmas tree about 50 ms.
+- The sunflower and the succulents take about 130 ms each to build, the lily about 90 ms, the dandelion about 45 ms and the Christmas tree about 50 ms.
 - About 65 ms to build the flower when VS Code starts. The flower appears a moment after
   VS Code starts its extensions, about a second after the window opens.
 - About 12% total CPU while animating (renderer and GPU process combined), and close to 0%
@@ -198,7 +202,7 @@ These figures were measured in VS Code on a Mac with 135,000 particles at 20 fra
 
 | Folder | Contents |
 |---|---|
-| `packages/engine` | The particle engine: the rose, lily, dandelion, sunflower and Christmas tree, blooming and growing, sprinkles, WebGL2 renderer. No VS Code dependency. |
+| `packages/engine` | The particle engine: the rose, lily, dandelion, sunflower, succulents and Christmas tree, blooming and growing, sprinkles, WebGL2 renderer. No VS Code dependency. |
 | `packages/vscode` | The VS Code extension, the injected script, the installer and the Marketplace icon (`media/`) |
 | `playground` | A browser page for trying every option live (`npm run dev`) |
 | `spike/phase0` | The original feasibility experiment |
