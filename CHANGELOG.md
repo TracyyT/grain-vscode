@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3
+
+- A new logo.
+
 ## 0.5.2
 
 - The README shows all six plants, and the settings section shows choosing between them.
